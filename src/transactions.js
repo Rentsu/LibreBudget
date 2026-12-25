@@ -35,9 +35,11 @@
     return list;
   }
 
-  function categoryOptions(selectedId, transferSelected) {
+  function categoryOptions(selectedId, transferSelected, requireChoice) {
     const m = App.model;
-    let h = '<option value="__transfer__"' + (transferSelected ? ' selected' : '') + '>— Transfer between accounts —</option>';
+    let h = requireChoice && !selectedId && !transferSelected
+      ? '<option value="" disabled selected>Choose a category</option>' : '';
+    h += '<option value="__transfer__"' + (transferSelected ? ' selected' : '') + '>— Transfer between accounts —</option>';
     for (const g of m.categoryGroups) {
       if (!g.categories.length) continue;
       h += '<optgroup label="' + esc(g.name) + '">';
@@ -201,7 +203,7 @@
       + '<div class="field grow"><label for="f-payee">Payee</label><input id="f-payee" maxlength="200" value="' + esc(t.payee) + '" placeholder="Who did you pay?"></div>'
       + '</div>'
       + '<div class="field"><label for="f-cat">Category</label><select id="f-cat">'
-      + categoryOptions(t.categoryId, transfer) + '</select>'
+      + categoryOptions(t.categoryId, transfer, true) + '</select>'
       + '<p class="field-hint">Choose “Transfer between accounts” to move money without budget impact.</p></div>'
       + '<div class="field-row">'
       + '<div class="field" id="out-field"><label for="f-out">Outflow</label><input id="f-out" inputmode="decimal" placeholder="0.00" value="' + (t.outflowCents ? LB.centsToInput(t.outflowCents) : '') + '"></div>'
@@ -230,6 +232,7 @@
           sheet.querySelector('#in-field').hidden = isTransfer;
         };
         catSel.addEventListener('change', syncMode);
+        syncMode();
 
         sheet.querySelector('#f-account').addEventListener('change', (e) => {
           // keep the "to" select free of the chosen source account
@@ -251,6 +254,8 @@
           if (out !== '' && outCents == null) return showErr('Outflow is not a valid amount.');
           if (inf !== '' && inCents == null) return showErr('Inflow is not a valid amount.');
           if (isTransfer && outCents === 0) return showErr('Enter the transfer amount as an outflow.');
+          if (!catSel.value) return showErr('Choose a category.');
+          if (isTransfer && !sheet.querySelector('#f-to').value) return showErr('Add a second account before making a transfer.');
           const txn = {
             id: existing ? existing.id : undefined,
             date: sheet.querySelector('#f-date').value,
