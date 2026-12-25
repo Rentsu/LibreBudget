@@ -1,0 +1,3000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LibreBudget — offline envelope budgeting</title>
+<meta name="description" content="Free, offline, zero-install envelope budgeting. No account, no server, no tracking.">
+<style>/*
+ * LibreBudget — design system.
+ * Token-based, flat, no gradients. Light / dark / OLED-black themes.
+ * Type scale is the browser default with one h1 bump; numbers use tabular figures.
+ */
+
+:root {
+  color-scheme: light;
+  --bg: #f4f4f2;
+  --surface: #ffffff;
+  --surface-2: #ececea;
+  --text: #1c1e21;
+  --muted: #5d646d;
+  --border: #dddedb;
+  --border-strong: #b8bcb8;
+  --accent: #0b7a4b;
+  --accent-contrast: #ffffff;
+  --accent-soft: #e2f1e9;
+  --danger: #b3261e;
+  --danger-soft: #fbeae9;
+  --warn: #8a5b00;
+  --expense-bar: #c25746;
+  --shadow: 0 10px 30px rgba(20, 24, 20, 0.14);
+  --radius: 8px;
+  --radius-sm: 6px;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14161a;
+  --surface: #1d2025;
+  --surface-2: #272b32;
+  --text: #e7e9ec;
+  --muted: #9aa2ab;
+  --border: #31363e;
+  --border-strong: #4a505a;
+  --accent: #3ecf8e;
+  --accent-contrast: #08120d;
+  --accent-soft: #1e3429;
+  --danger: #ff7a6e;
+  --danger-soft: #392422;
+  --warn: #e0a83c;
+  --expense-bar: #d97b6c;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="oled"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #0d0f11;
+  --surface-2: #171a1d;
+  --text: #e7e9ec;
+  --muted: #8b939c;
+  --border: #23262a;
+  --border-strong: #3a3e44;
+  --accent: #3ecf8e;
+  --accent-contrast: #000000;
+  --accent-soft: #0f1e16;
+  --danger: #ff7a6e;
+  --danger-soft: #200f0d;
+  --warn: #e0a83c;
+  --expense-bar: #d97b6c;
+  --shadow: none;
+}
+
+/* ---------------------------------------------------------------- base */
+
+* { box-sizing: border-box; }
+
+/* The hidden attribute must win over any display rule (toast, inline forms…). */
+[hidden] { display: none !important; }
+
+html { height: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1 { font-size: 1.45rem; margin: 0; letter-spacing: -0.01em; }
+
+p { margin: 0.4em 0; }
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  background: var(--surface-2);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+button { font-family: inherit; }
+
+a { color: var(--accent); }
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--surface);
+  color: var(--text);
+  padding: 10px 16px;
+  border-radius: 0 0 var(--radius-sm) 0;
+  z-index: 100;
+}
+.skip-link:focus { left: 0; }
+
+:is(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------- chrome */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 1.02rem;
+  white-space: nowrap;
+}
+
+.brand .icon { width: 22px; height: 22px; color: var(--accent); }
+
+.tabs { display: flex; gap: 2px; margin-inline: auto; }
+
+.tabs button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14.5px;
+  font-weight: 500;
+  padding: 8px 14px;
+  min-height: 38px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tabs button:hover { background: var(--surface-2); color: var(--text); }
+
+.tabs button.active { background: var(--accent-soft); color: var(--accent); }
+
+.tabs .icon { width: 18px; height: 18px; }
+
+#main {
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 22px 20px 72px;
+  outline: none;
+}
+
+.view-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+/* -------------------------------------------------------------- buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn:hover { background: var(--surface-2); }
+
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+.btn-primary:hover { background: var(--accent); filter: brightness(1.08); }
+
+.btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn-danger:hover { background: var(--danger); filter: brightness(1.08); }
+
+.btn-small { min-height: 32px; padding: 4px 11px; font-size: 13px; }
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.icon-btn:hover { background: var(--surface-2); color: var(--text); }
+
+.icon-btn.sm { min-width: 32px; min-height: 32px; }
+
+.icon { width: 20px; height: 20px; flex: none; }
+.icon-btn.sm .icon { width: 16px; height: 16px; }
+
+@media (pointer: coarse) {
+  .btn, .icon-btn { min-height: 44px; }
+  .icon-btn.sm { min-width: 40px; min-height: 40px; }
+}
+
+/* --------------------------------------------------------------- inputs */
+
+input, select, textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  min-height: 40px;
+}
+
+textarea { width: 100%; resize: vertical; }
+
+input[type="checkbox"], input[type="radio"] { min-height: 0; accent-color: var(--accent); }
+
+input[type="search"] { min-width: 0; }
+
+input::placeholder { color: var(--muted); opacity: 1; }
+
+select { cursor: pointer; }
+
+.cell-input {
+  min-width: 96px;
+  max-width: 120px;
+  min-height: 34px;
+  text-align: right;
+  padding: 4px 8px;
+}
+
+/* ---------------------------------------------------------------- forms */
+
+.stack { display: flex; flex-direction: column; gap: 13px; }
+
+.field { display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; }
+
+.field > label, .field > .label { color: var(--muted); font-weight: 500; }
+
+.field-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.field-row > .field { flex: 1 1 150px; }
+
+.field-hint { color: var(--muted); font-size: 12.5px; margin: 3px 0 0; }
+
+.form-error { color: var(--danger); font-size: 13.5px; margin: 2px 0; font-weight: 500; }
+
+.form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+
+.check label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  color: var(--text);
+}
+
+.inline-form {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 8px;
+}
+
+.inline-form input { flex: 1 1 170px; }
+
+.page-form { margin-bottom: 16px; }
+
+/* --------------------------------------------------------------- tables */
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 620px;
+  font-variant-numeric: tabular-nums;
+}
+
+th, td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+thead th {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+
+.num { text-align: right; }
+.nowrap { white-space: nowrap; }
+.inflow { color: var(--accent); }
+
+/* budget table */
+
+.budget-table .group-row :is(th, td) {
+  background: var(--surface-2);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.group-cell { white-space: nowrap; }
+
+.group-name { margin-right: 2px; }
+
+.group-cell .icon-btn.sm { vertical-align: middle; opacity: 0.75; }
+.group-cell .icon-btn.sm:hover { opacity: 1; }
+
+.cat-name {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.cat-name:hover { text-decoration: underline; }
+
+.budget-cell {
+  background: none;
+  border: 0;
+  padding: 4px 6px;
+  min-height: 34px;
+  width: 100%;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  cursor: pointer;
+  text-align: right;
+  border-radius: 4px;
+}
+
+.budget-cell:hover { background: var(--accent-soft); }
+
+.inline-row td { padding: 4px 8px; }
+
+/* transactions table */
+
+.tx-table { min-width: 780px; }
+
+.memo-col { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.row-actions { white-space: nowrap; width: 1%; }
+.row-actions .icon-btn.sm { visibility: visible; }
+
+.clear-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  margin: -8px;
+  cursor: pointer;
+}
+
+.clear-label .icon { width: 16px; height: 16px; color: var(--border-strong); }
+
+.clear-label input:checked + .icon { color: var(--accent); }
+
+.tag {
+  display: inline-block;
+  background: var(--surface-2);
+  color: var(--muted);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------------------------------------------------------------- money */
+
+.money { font-variant-numeric: tabular-nums; }
+
+.money.neg, td.neg, .neg { color: var(--danger); font-weight: 600; }
+
+.zero, .muted { color: var(--muted); }
+
+.note { font-size: 13px; margin-top: 10px; }
+
+.budget-toolbar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.assign-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 200px;
+  padding: 10px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.assign-chip strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+.assign-chip.ok strong { color: var(--accent); }
+
+.assign-chip.neg { border-color: var(--danger); background: var(--danger-soft); }
+.assign-chip.neg strong { color: var(--danger); }
+
+.chip-label { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
+
+.chip-note { font-size: 12.5px; color: var(--warn); font-weight: 500; }
+
+/* --------------------------------------------------------------- accounts */
+
+.account-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.account-row:last-child { border-bottom: 0; }
+
+.account-main { min-width: 0; }
+
+.account-name {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+}
+.account-name:hover { text-decoration: underline; }
+
+.account-meta { display: block; font-size: 13px; color: var(--muted); }
+
+.account-side { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+
+.account-side strong { font-size: 1.05rem; }
+
+.total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 6px;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------- reports */
+
+.report-block { margin: 26px 0; }
+
+.report-block h2 { font-size: 1.05rem; margin: 0 0 12px; }
+
+.chart { width: 100%; height: auto; display: block; }
+
+.gridline { stroke: var(--border); stroke-width: 1; }
+
+.axis-label { fill: var(--muted); font-size: 11px; font-family: var(--font); }
+
+.bar-income { fill: var(--accent); }
+.bar-expense { fill: var(--expense-bar); }
+
+.legend { display: flex; gap: 18px; font-size: 13px; color: var(--muted); margin: 8px 2px 14px; }
+
+.legend span { display: inline-flex; align-items: center; }
+
+.swatch { width: 12px; height: 12px; border-radius: 3px; margin-right: 7px; display: inline-block; }
+.swatch-income { background: var(--accent); }
+.swatch-expense { background: var(--expense-bar); }
+
+.report-table { min-width: 420px; }
+
+.hbars { display: flex; flex-direction: column; gap: 9px; }
+
+.hbar-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 180px) 1fr auto;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.hbar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.hbar-track {
+  height: 14px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.hbar { display: block; height: 100%; background: var(--expense-bar); border-radius: 999px; }
+.hbar-other { background: var(--muted); }
+
+.hbar-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* --------------------------------------------------------------- settings */
+
+.settings-section {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin: 16px 0;
+}
+
+.settings-section h2 { font-size: 1rem; margin: 0 0 10px; }
+
+.settings-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+
+.inline-field { flex-direction: row; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.theme-picker { display: flex; gap: 10px; flex-wrap: wrap; border: 0; padding: 0; margin: 0; }
+
+.theme-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 10px 15px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.theme-option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+
+.raw-json {
+  width: 100%;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.error-list { margin: 4px 0; padding-left: 20px; font-size: 13px; color: var(--muted); }
+
+.import-stats p { margin: 4px 0; }
+
+/* ---------------------------------------------------------------- empty */
+
+.empty {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 44px 20px;
+  margin: 26px 0;
+  text-align: center;
+}
+
+.empty h2 { font-size: 1.1rem; margin: 0 0 6px; }
+
+.empty p { color: var(--muted); max-width: 46ch; margin: 0 auto 16px; }
+
+/* ---------------------------------------------------------------- modal */
+
+body.no-scroll { overflow: hidden; }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(10, 12, 14, 0.55);
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 470px;
+  max-height: min(88vh, 760px);
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.sheet-wide { max-width: 640px; }
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sheet-head h2 { margin: 0; font-size: 1.06rem; }
+
+.sheet-body { padding: 16px 18px; overflow: auto; }
+
+.confirm-message { margin: 2px 0 10px; }
+
+/* ---------------------------------------------------------------- toast */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  z-index: 70;
+  max-width: min(92vw, 480px);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 14px;
+  box-shadow: var(--shadow);
+}
+
+.toast-danger { border-color: var(--danger); color: var(--danger); font-weight: 500; }
+
+/* ------------------------------------------------------------- responsive */
+
+@media (max-width: 700px) {
+  .topbar { padding: 10px 14px; }
+
+  .tabs {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 30;
+    justify-content: space-around;
+    margin: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 5px 4px calc(5px + env(safe-area-inset-bottom));
+  }
+
+  .tabs button {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 10.5px;
+    padding: 6px 8px;
+    min-width: 56px;
+  }
+
+  .tabs .icon { width: 20px; height: 20px; }
+
+  #main { padding: 16px 14px 100px; }
+
+  h1 { font-size: 1.25rem; }
+
+  .memo-col { display: none; }
+
+  .hbar-row { grid-template-columns: minmax(90px, 120px) 1fr auto; gap: 8px; }
+
+  .overlay { align-items: flex-end; padding: 0; }
+
+  .sheet {
+    max-width: none;
+    border-radius: 16px 16px 0 0;
+    max-height: 92vh;
+    max-height: 92dvh;
+  }
+
+  .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M15.5 14.5H18"/></svg>
+    <span>LibreBudget</span>
+  </div>
+  <nav class="tabs" aria-label="Primary">
+    <button type="button" data-nav="budget">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19.5 7"/></svg>
+      <span>Budget</span>
+    </button>
+    <button type="button" data-nav="accounts">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M15.5 14.5H18"/></svg>
+      <span>Accounts</span>
+    </button>
+    <button type="button" data-nav="transactions">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path d="M7 8.5h10.5M14.5 5l3.5 3.5-3.5 3.5M17 15.5H6.5M9.5 12L6 15.5 9.5 19"/></svg>
+      <span>Transactions</span>
+    </button>
+    <button type="button" data-nav="reports">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><path d="M4 20v-9M10 20V4M16 20v-6M21.5 20H2.5"/></svg>
+      <span>Reports</span>
+    </button>
+    <button type="button" data-nav="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="icon" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.9v2.8M12 18.3v2.8M3.6 7.4l2.4 1.4M18 15.2l2.4 1.4M3.6 16.6L6 15.2M18 8.8l2.4-1.4"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+  <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch theme"></button>
+</header>
+<main id="main" tabindex="-1"></main>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script>
+/*
+ * LibreBudget — core domain logic.
+ *
+ * Pure data structures and functions: no DOM, no network, no storage access.
+ * Runs in the browser (window.LB) and in Node.js for tests (module.exports).
+ * All monetary amounts are integer cents. All months are "YYYY-MM" strings.
+ */
+'use strict';
+
+const LB = (() => {
+  const SCHEMA_VERSION = 1;
+  const STORAGE_KEY = 'librebudget.data.v1';
+
+  // ---------------------------------------------------------------- ids
+
+  function uid() {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+    return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  }
+
+  // -------------------------------------------------------------- dates
+
+  const MONTH_NAMES = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  /** Accepts "YYYY-MM-DD" or "YYYY-MM"; returns "YYYY-MM" or null. */
+  function monthKeyOf(dateStr) {
+    const m = /^(\d{4})-(\d{2})(?:-\d{2})?$/.exec(String(dateStr == null ? '' : dateStr).trim());
+    if (!m) return null;
+    const mo = Number(m[2]);
+    if (mo < 1 || mo > 12) return null;
+    return m[1] + '-' + m[2];
+  }
+
+  /** "2026-01" + (-14) -> "2024-11". */
+  function shiftMonth(mk, delta) {
+    const base = monthKeyOf(mk);
+    if (!base) return null;
+    const y = Number(base.slice(0, 4));
+    const m = Number(base.slice(5, 7));
+    const t = y * 12 + (m - 1) + delta;
+    return String(Math.floor(t / 12)) + '-' + pad2((t % 12) + 1);
+  }
+
+  /** Months from a to b (b - a). */
+  function monthDiff(a, b) {
+    const ka = monthKeyOf(a);
+    const kb = monthKeyOf(b);
+    if (!ka || !kb) return null;
+    return (Number(kb.slice(0, 4)) * 12 + Number(kb.slice(5, 7)))
+         - (Number(ka.slice(0, 4)) * 12 + Number(ka.slice(5, 7)));
+  }
+
+  function monthLabel(mk) {
+    const base = monthKeyOf(mk);
+    if (!base) return '';
+    return MONTH_NAMES[Number(base.slice(5, 7)) - 1] + ' ' + base.slice(0, 4);
+  }
+
+  /** Strict ISO calendar date check (rejects 2026-02-30, bad padding). */
+  function isValidISODate(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s == null ? '' : s).trim());
+    if (!m) return false;
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const d = Number(m[3]);
+    const dt = new Date(y, mo - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d;
+  }
+
+  /** Today's date in the user's local timezone as "YYYY-MM-DD". */
+  function todayISO() {
+    const d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  // -------------------------------------------------------------- money
+
+  /**
+   * Parse a user-entered money string into integer cents, or null if invalid.
+   * Accepts an optional currency symbol/code, spaces, "-" or "(...)" for
+   * negatives, and treats "," as decimal separator only when unambiguous
+   * ("12,50" -> 1250; "1,234" -> 1234; "1,234.56" -> 123456; "1.234,56" -> 123456).
+   */
+  function parseAmount(raw) {
+    if (raw == null) return null;
+    let s = String(raw).trim();
+    if (!s) return null;
+    let neg = false;
+    if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1).trim(); }
+    s = s.replace(/[\s\u00A0]/g, '');
+    s = s.replace(/^(USD|EUR|GBP|JPY|CNY|INR|CHF)/i, '').replace(/(USD|EUR|GBP|JPY|CNY|INR|CHF)$/i, '');
+    s = s.replace(/^[$€£¥₹]/, '').replace(/[$€£¥₹]$/, '');
+    if (/^[-+]/.test(s)) { neg = s[0] === '-' ? true : neg; s = s.slice(1); }
+    s = s.replace(/^[$€£¥₹]/, '').replace(/[$€£¥₹]$/, ''); // symbol after sign, e.g. "-$5.00"
+    if (!/^[0-9.,']+$/.test(s)) return null;
+    s = s.replace(/'/g, '');
+    const hasDot = s.indexOf('.') !== -1;
+    const hasComma = s.indexOf(',') !== -1;
+    if (hasDot && hasComma) {
+      if (s.lastIndexOf('.') > s.lastIndexOf(',')) s = s.replace(/,/g, '');
+      else s = s.replace(/\./g, '').replace(/,(\d\d)$/, '.$1').replace(/,/g, '');
+    } else if (hasComma) {
+      const parts = s.split(',');
+      if (parts.length === 2 && parts[1].length > 0 && parts[1].length <= 2) s = parts[0] + '.' + parts[1];
+      else s = s.replace(/,/g, '');
+    }
+    if (!/^\d*(\.\d*)?$/.test(s)) return null;
+    const dot = s.indexOf('.');
+    const intPart = dot === -1 ? s : s.slice(0, dot);
+    const fracPart = dot === -1 ? '' : s.slice(dot + 1);
+    if (fracPart.length > 2) return null;
+    const cents = (intPart === '' ? 0 : parseInt(intPart, 10)) * 100
+                + parseInt((fracPart + '00').slice(0, 2), 10);
+    return neg ? -cents : cents;
+  }
+
+  /** Integer cents -> "$1,234.56" (negative: "-$1,234.56"). */
+  function formatCents(cents, opts) {
+    const o = opts || {};
+    const symbol = o.symbol == null ? '$' : String(o.symbol);
+    const dec = o.dec || '.';
+    const group = o.group || ',';
+    const n = Number(cents);
+    if (!Number.isFinite(n)) return '';
+    const neg = n < 0;
+    const abs = Math.abs(Math.trunc(n));
+    const whole = Math.floor(abs / 100);
+    const frac = abs % 100;
+    const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, group);
+    const out = symbol + grouped + dec + pad2(frac);
+    return neg ? '-' + out : out;
+  }
+
+  /** Format for an <input> (no symbol/grouping): "-1234.56". */
+  function centsToInput(cents) {
+    const n = Math.trunc(Number(cents) || 0);
+    const neg = n < 0;
+    const abs = Math.abs(n);
+    return (neg ? '-' : '') + Math.floor(abs / 100) + '.' + pad2(abs % 100);
+  }
+
+  // --------------------------------------------------------------- model
+
+  function emptyModel() {
+    return {
+      version: SCHEMA_VERSION,
+      settings: { theme: 'light', currencySymbol: '$' },
+      accounts: [],
+      categoryGroups: [{
+        id: uid(), name: 'Income', isIncome: true,
+        categories: [{ id: uid(), name: 'Ready to Assign' }],
+      }],
+      transactions: [],
+      budgets: {},
+    };
+  }
+
+  // lookups -------------------------------------------------------------
+
+  function findAccount(model, id) {
+    return model.accounts.find((a) => a.id === id) || null;
+  }
+
+  function allCategories(model) {
+    const out = [];
+    for (const g of model.categoryGroups) for (const c of g.categories) out.push({ cat: c, group: g });
+    return out;
+  }
+
+  function findCategory(model, id) {
+    const hit = allCategories(model).find((x) => x.cat.id === id);
+    return hit || null;
+  }
+
+  function incomeCategories(model) {
+    return allCategories(model).filter((x) => x.group.isIncome).map((x) => x.cat);
+  }
+
+  function expenseCategories(model) {
+    return allCategories(model).filter((x) => !x.group.isIncome).map((x) => x.cat);
+  }
+
+  function countTxnsByAccount(model, accountId) {
+    return model.transactions.filter((t) => t.accountId === accountId || t.transferAccountId === accountId).length;
+  }
+
+  function countTxnsByCategory(model, categoryId) {
+    return model.transactions.filter((t) => t.categoryId === categoryId).length;
+  }
+
+  // transaction validation ----------------------------------------------
+
+  /**
+   * Validate + normalize a transaction against the model.
+   * Returns { ok:true, txn } or { ok:false, error }.
+   */
+  function normalizeTransaction(model, input) {
+    if (!input || typeof input !== 'object') return { ok: false, error: 'Transaction must be an object.' };
+    const t = {
+      id: typeof input.id === 'string' && input.id ? input.id : uid(),
+      date: String(input.date == null ? '' : input.date).trim(),
+      accountId: input.accountId,
+      transferAccountId: input.transferAccountId || null,
+      payee: String(input.payee == null ? '' : input.payee).trim().slice(0, 200),
+      categoryId: input.categoryId || null,
+      memo: String(input.memo == null ? '' : input.memo).trim().slice(0, 500),
+      outflowCents: input.outflowCents == null ? 0 : input.outflowCents,
+      inflowCents: input.inflowCents == null ? 0 : input.inflowCents,
+      cleared: input.cleared === false ? false : true,
+    };
+    if (!isValidISODate(t.date)) return { ok: false, error: 'Enter a valid date (YYYY-MM-DD).' };
+    if (!findAccount(model, t.accountId)) return { ok: false, error: 'Choose a valid account.' };
+    if (!Number.isInteger(t.outflowCents) || t.outflowCents < 0) return { ok: false, error: 'Outflow must be a non-negative amount.' };
+    if (!Number.isInteger(t.inflowCents) || t.inflowCents < 0) return { ok: false, error: 'Inflow must be a non-negative amount.' };
+    if (t.outflowCents > 0 && t.inflowCents > 0) return { ok: false, error: 'Fill in outflow or inflow, not both.' };
+    if (t.outflowCents === 0 && t.inflowCents === 0) return { ok: false, error: 'Enter an amount.' };
+    if (t.transferAccountId) {
+      if (!findAccount(model, t.transferAccountId)) return { ok: false, error: 'Choose a valid transfer account.' };
+      if (t.transferAccountId === t.accountId) return { ok: false, error: 'Transfer account must differ from the source account.' };
+      if (t.categoryId) return { ok: false, error: 'Transfers cannot have a category.' };
+      t.categoryId = null;
+    } else {
+      if (!t.categoryId) return { ok: false, error: 'Choose a category.' };
+      if (!findCategory(model, t.categoryId)) return { ok: false, error: 'Choose a valid category.' };
+    }
+    return { ok: true, txn: t };
+  }
+
+  /** Same checks as normalizeTransaction but for data already in storage. */
+  function checkStoredTransaction(model, t) {
+    if (!t || typeof t !== 'object' || typeof t.id !== 'string' || !t.id) return 'Transaction is missing an id.';
+    if (!isValidISODate(t.date)) return 'Transaction ' + t.id + ' has an invalid date.';
+    if (!findAccount(model, t.accountId)) return 'Transaction ' + t.id + ' references a missing account.';
+    const out = t.outflowCents, inf = t.inflowCents;
+    if (!Number.isInteger(out) || !Number.isInteger(inf) || out < 0 || inf < 0) return 'Transaction ' + t.id + ' has invalid amounts.';
+    if (out > 0 && inf > 0) return 'Transaction ' + t.id + ' has both outflow and inflow.';
+    if (t.transferAccountId) {
+      if (t.transferAccountId === t.accountId || !findAccount(model, t.transferAccountId)) return 'Transaction ' + t.id + ' has an invalid transfer.';
+      if (t.categoryId) return 'Transaction ' + t.id + ' is a transfer with a category.';
+    } else if (!t.categoryId || !findCategory(model, t.categoryId)) {
+      return 'Transaction ' + t.id + ' references a missing category.';
+    }
+    return null;
+  }
+
+  /** Structural validation of an untrusted parsed object. */
+  function validateModel(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { ok: false, error: 'Not a LibreBudget file.' };
+    if (obj.version !== SCHEMA_VERSION) {
+      return { ok: false, error: obj.version > SCHEMA_VERSION
+        ? 'This file was created by a newer version of LibreBudget.'
+        : 'This file uses an unsupported data version.' };
+    }
+    if (!obj.settings || typeof obj.settings !== 'object') return { ok: false, error: 'Missing settings.' };
+    if (!Array.isArray(obj.accounts) || !Array.isArray(obj.categoryGroups) || !Array.isArray(obj.transactions)) {
+      return { ok: false, error: 'Missing accounts, categories or transactions.' };
+    }
+    if (!obj.budgets || typeof obj.budgets !== 'object') return { ok: false, error: 'Missing budget data.' };
+    for (const a of obj.accounts) {
+      if (!a || typeof a.id !== 'string' || !a.id || typeof a.name !== 'string' || !a.name.trim()) {
+        return { ok: false, error: 'An account is missing its id or name.' };
+      }
+    }
+    const accountIds = new Set(obj.accounts.map((a) => a.id));
+    if (accountIds.size !== obj.accounts.length) return { ok: false, error: 'Duplicate account ids.' };
+    const categoryIds = new Set();
+    for (const g of obj.categoryGroups) {
+      if (!g || typeof g.id !== 'string' || !g.id || typeof g.name !== 'string' || !g.name.trim()) {
+        return { ok: false, error: 'A category group is missing its id or name.' };
+      }
+      if (!Array.isArray(g.categories)) return { ok: false, error: 'A category group has no category list.' };
+      for (const c of g.categories) {
+        if (!c || typeof c.id !== 'string' || !c.id || typeof c.name !== 'string' || !c.name.trim()) {
+          return { ok: false, error: 'A category is missing its id or name.' };
+        }
+        if (categoryIds.has(c.id)) return { ok: false, error: 'Duplicate category ids.' };
+        categoryIds.add(c.id);
+      }
+    }
+    for (const mk of Object.keys(obj.budgets)) {
+      if (!monthKeyOf(mk)) return { ok: false, error: 'Budget data has an invalid month key: ' + mk + '.' };
+      const monthBudgets = obj.budgets[mk];
+      for (const cid of Object.keys(monthBudgets)) {
+        const v = monthBudgets[cid];
+        if (!Number.isInteger(v)) return { ok: false, error: 'Budget for ' + mk + ' has a non-integer amount.' };
+      }
+    }
+    for (const t of obj.transactions) {
+      const err = checkStoredTransaction(obj, t);
+      if (err) return { ok: false, error: err };
+    }
+    return { ok: true };
+  }
+
+  function migrateModel(obj) {
+    // v1 is the only version; future versions add migration steps here.
+    return { ok: true, model: obj };
+  }
+
+  // mutations -------------------------------------------------------------
+
+  function upsertTransaction(model, input) {
+    const res = normalizeTransaction(model, input);
+    if (!res.ok) return res;
+    const i = model.transactions.findIndex((t) => t.id === res.txn.id);
+    if (i === -1) model.transactions.push(res.txn);
+    else model.transactions[i] = res.txn;
+    return { ok: true };
+  }
+
+  function deleteTransaction(model, id) {
+    const i = model.transactions.findIndex((t) => t.id === id);
+    if (i === -1) return { ok: false, error: 'Transaction not found.' };
+    model.transactions.splice(i, 1);
+    return { ok: true };
+  }
+
+  function upsertAccount(model, input) {
+    const name = String((input && input.name) == null ? '' : input.name).trim().slice(0, 80);
+    if (!name) return { ok: false, error: 'Account name is required.' };
+    const dup = model.accounts.find((a) => a.name.toLowerCase() === name.toLowerCase() && a.id !== input.id);
+    if (dup) return { ok: false, error: 'An account with this name already exists.' };
+    if (input.id) {
+      const a = findAccount(model, input.id);
+      if (!a) return { ok: false, error: 'Account not found.' };
+      a.name = name;
+      return { ok: true };
+    }
+    model.accounts.push({ id: uid(), name, onBudget: true });
+    return { ok: true };
+  }
+
+  function deleteAccount(model, id) {
+    const n = countTxnsByAccount(model, id);
+    if (n > 0) return { ok: false, error: 'This account still has ' + n + ' transaction' + (n === 1 ? '' : 's') + '. Move or delete them first.' };
+    const i = model.accounts.findIndex((a) => a.id === id);
+    if (i === -1) return { ok: false, error: 'Account not found.' };
+    model.accounts.splice(i, 1);
+    return { ok: true };
+  }
+
+  /** Deletes the account and every transaction on it (after user confirm). */
+  function deleteAccountCascade(model, id) {
+    model.transactions = model.transactions.filter((t) => t.accountId !== id && t.transferAccountId !== id);
+    return deleteAccount(model, id);
+  }
+
+  function upsertCategoryGroup(model, input) {
+    const name = String((input && input.name) == null ? '' : input.name).trim().slice(0, 80);
+    if (!name) return { ok: false, error: 'Group name is required.' };
+    const dup = model.categoryGroups.find((g) => g.name.toLowerCase() === name.toLowerCase() && g.id !== input.id);
+    if (dup) return { ok: false, error: 'A category group with this name already exists.' };
+    if (input.id) {
+      const g = model.categoryGroups.find((x) => x.id === input.id);
+      if (!g) return { ok: false, error: 'Group not found.' };
+      g.name = name;
+      return { ok: true };
+    }
+    model.categoryGroups.push({ id: uid(), name, isIncome: !!input.isIncome, categories: [] });
+    return { ok: true };
+  }
+
+  function deleteCategoryGroup(model, id) {
+    const g = model.categoryGroups.find((x) => x.id === id);
+    if (!g) return { ok: false, error: 'Group not found.' };
+    let used = 0;
+    for (const c of g.categories) used += countTxnsByCategory(model, c.id);
+    if (used > 0) return { ok: false, error: 'This group still has ' + used + ' transaction' + (used === 1 ? '' : 's') + ' across its categories. Reassign them first.' };
+    for (const c of g.categories) removeBudgetEntriesForCategory(model, c.id);
+    model.categoryGroups = model.categoryGroups.filter((x) => x.id !== id);
+    return { ok: true };
+  }
+
+  function upsertCategory(model, input) {
+    const name = String((input && input.name) == null ? '' : input.name).trim().slice(0, 80);
+    if (!name) return { ok: false, error: 'Category name is required.' };
+    let groupId = input.groupId;
+    if (!groupId && input.id) {
+      const hit = findCategory(model, input.id);
+      if (!hit) return { ok: false, error: 'Category not found.' };
+      groupId = hit.group.id;
+    }
+    const g = model.categoryGroups.find((x) => x.id === groupId);
+    if (!g) return { ok: false, error: 'Choose a group.' };
+    const dup = allCategories(model).find((x) => x.cat.name.toLowerCase() === name.toLowerCase() && x.cat.id !== input.id);
+    if (dup) return { ok: false, error: 'A category with this name already exists.' };
+    if (input.id) {
+      const hit = findCategory(model, input.id);
+      if (!hit) return { ok: false, error: 'Category not found.' };
+      hit.cat.name = name;
+      return { ok: true };
+    }
+    g.categories.push({ id: uid(), name });
+    return { ok: true };
+  }
+
+  function removeBudgetEntriesForCategory(model, categoryId) {
+    for (const mk of Object.keys(model.budgets)) {
+      if (model.budgets[mk] && categoryId in model.budgets[mk]) {
+        delete model.budgets[mk][categoryId];
+        if (Object.keys(model.budgets[mk]).length === 0) delete model.budgets[mk];
+      }
+    }
+  }
+
+  function deleteCategory(model, id) {
+    const hit = findCategory(model, id);
+    if (!hit) return { ok: false, error: 'Category not found.' };
+    const n = countTxnsByCategory(model, id);
+    if (n > 0) return { ok: false, error: 'This category still has ' + n + ' transaction' + (n === 1 ? '' : 's') + '. Reassign them first.' };
+    removeBudgetEntriesForCategory(model, id);
+    hit.group.categories = hit.group.categories.filter((c) => c.id !== id);
+    return { ok: true };
+  }
+
+  /** Assign a monthly budget amount (integer cents, may be negative). */
+  function setBudget(model, monthKey, categoryId, cents) {
+    const mk = monthKeyOf(monthKey);
+    if (!mk) return { ok: false, error: 'Invalid month.' };
+    const hit = findCategory(model, categoryId);
+    if (!hit) return { ok: false, error: 'Unknown category.' };
+    if (hit.group.isIncome) return { ok: false, error: 'Income categories cannot be budgeted.' };
+    if (!Number.isInteger(cents)) return { ok: false, error: 'Budget amount must be a whole number of cents.' };
+    model.budgets[mk] = model.budgets[mk] || {};
+    if (cents === 0) delete model.budgets[mk][categoryId];
+    else model.budgets[mk][categoryId] = cents;
+    if (Object.keys(model.budgets[mk]).length === 0) delete model.budgets[mk];
+    return { ok: true };
+  }
+
+  /** Copy every expense-category budget from the previous month into mk. */
+  function copyBudgetFromPreviousMonth(model, monthKey) {
+    const mk = monthKeyOf(monthKey);
+    const prev = model.budgets[shiftMonth(mk, -1)] || {};
+    const expenseIds = new Set(expenseCategories(model).map((c) => c.id));
+    model.budgets[mk] = model.budgets[mk] || {};
+    let copied = 0;
+    for (const cid of Object.keys(prev)) {
+      if (expenseIds.has(cid)) { model.budgets[mk][cid] = prev[cid]; copied += 1; }
+    }
+    return { ok: true, copied };
+  }
+
+  // computations ----------------------------------------------------------
+
+  /** Net activity (inflow - outflow) per category for a month. Transfers excluded. */
+  function monthActivityByCategory(model, monthKey) {
+    const act = {};
+    for (const t of model.transactions) {
+      if (t.transferAccountId) continue;
+      if (monthKeyOf(t.date) !== monthKey) continue;
+      act[t.categoryId] = (act[t.categoryId] || 0) + (t.inflowCents || 0) - (t.outflowCents || 0);
+    }
+    return act;
+  }
+
+  function accountBalance(model, accountId, opts) {
+    let sum = 0;
+    for (const t of model.transactions) {
+      if (opts && opts.clearedOnly && !t.cleared) continue;
+      if (t.accountId === accountId) sum += (t.inflowCents || 0) - (t.outflowCents || 0);
+      else if (t.transferAccountId === accountId) sum += t.outflowCents || 0;
+    }
+    return sum;
+  }
+
+  /** Earliest month with any transaction or any non-empty budget. */
+  function firstBudgetMonth(model) {
+    let min = null;
+    for (const t of model.transactions) {
+      const mk = monthKeyOf(t.date);
+      if (mk && (min === null || mk < min)) min = mk;
+    }
+    for (const mk of Object.keys(model.budgets)) {
+      if (Object.keys(model.budgets[mk]).length > 0 && (min === null || mk < min)) min = mk;
+    }
+    return min;
+  }
+
+  /**
+   * Envelope math for one month.
+   *
+   * Rules (YNAB-style, documented in README):
+   *  R1 Category: available(m) = max(available(m-1), 0) + budgeted(m) + activity(m).
+   *     Leftover money rolls forward; a negative balance does not — instead,
+   *  R2 overspending (sum of negative category balances of m-1) is deducted
+   *     from next month's ready-to-assign.
+   *  R3 readyToAssign(m) = max(readyToAssign(m-1), 0) + income(m) + overspentCarry(m) - budgeted(m).
+   *     Over-assignment stays visible in its own month and does not cascade.
+   */
+  function computeMonth(model, monthKey) {
+    const mk = monthKeyOf(monthKey);
+    const incCats = incomeCategories(model);
+    const expCats = expenseCategories(model);
+    const result = {
+      month: mk,
+      unassigned: 0,
+      income: 0,
+      overspentCarry: 0,
+      groups: model.categoryGroups.map((g) => ({
+        id: g.id,
+        name: g.name,
+        isIncome: !!g.isIncome,
+        categories: g.categories.map((c) => ({ id: c.id, name: c.name, budgeted: 0, activity: 0, available: 0 })),
+        totalBudgeted: 0, totalActivity: 0, totalAvailable: 0,
+      })),
+    };
+    const start = firstBudgetMonth(model);
+    if (!start || mk < start) return result;
+
+    let prevAvail = {};
+    let prevUnassigned = 0;
+    let m = start;
+    while (true) {
+      const act = monthActivityByCategory(model, m);
+      const bud = model.budgets[m] || {};
+      let income = 0;
+      for (const c of incCats) income += act[c.id] || 0;
+
+      let overspentCarry = 0;
+      for (const c of expCats) overspentCarry += Math.min(0, prevAvail[c.id] || 0);
+
+      let budgetedTotal = 0;
+      const avail = {};
+      for (const c of expCats) {
+        const b = bud[c.id] || 0;
+        const a = act[c.id] || 0;
+        const av = Math.max(prevAvail[c.id] || 0, 0) + b + a;
+        budgetedTotal += b;
+        avail[c.id] = av;
+      }
+
+      const unassigned = Math.max(prevUnassigned, 0) + income + overspentCarry - budgetedTotal;
+
+      if (m === mk) {
+        result.unassigned = unassigned;
+        result.income = income;
+        result.overspentCarry = overspentCarry;
+        for (const g of result.groups) {
+          let tb = 0, ta = 0, tav = 0;
+          for (const row of g.categories) {
+            if (g.isIncome) {
+              row.budgeted = 0;
+              row.activity = act[row.id] || 0;
+              row.available = 0;
+              ta += row.activity;
+            } else {
+              row.budgeted = bud[row.id] || 0;
+              row.activity = act[row.id] || 0;
+              row.available = avail[row.id] || 0;
+              tb += row.budgeted; ta += row.activity; tav += row.available;
+            }
+          }
+          g.totalBudgeted = tb; g.totalActivity = ta; g.totalAvailable = tav;
+        }
+        break;
+      }
+      prevAvail = avail;
+      prevUnassigned = unassigned;
+      m = shiftMonth(m, 1);
+    }
+    return result;
+  }
+
+  // csv --------------------------------------------------------------------
+
+  /** RFC4180-ish CSV parser: quotes, escaped quotes, CRLF/CR/LF, quoted newlines. */
+  function parseCsv(text) {
+    const src = String(text == null ? '' : text);
+    const rows = [];
+    const errors = [];
+    let row = [];
+    let field = '';
+    let inQuotes = false;
+    for (let i = 0; i < src.length; i++) {
+      const c = src[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (src[i + 1] === '"') { field += '"'; i += 1; }
+          else inQuotes = false;
+        } else if (c === '\r') {
+          if (src[i + 1] === '\n') i += 1;
+          field += '\n';
+        } else field += c;
+      } else if (c === '"') {
+        if (field === '') inQuotes = true;
+        else field += c;
+      } else if (c === ',') {
+        row.push(field); field = '';
+      } else if (c === '\n' || c === '\r') {
+        if (c === '\r' && src[i + 1] === '\n') i += 1;
+        row.push(field); field = '';
+        rows.push(row); row = [];
+      } else field += c;
+    }
+    if (inQuotes) errors.push('Unterminated quoted field at end of file.');
+    if (field !== '' || row.length > 0) { row.push(field); rows.push(row); }
+    return { rows: rows.filter((r) => !(r.length === 1 && r[0].trim() === '')), errors };
+  }
+
+  function csvEscape(value) {
+    let s = String(value == null ? '' : value);
+    if (/^[=+@]/.test(s)) s = "'" + s; // spreadsheet formula-injection guard
+    if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function toCsv(rows) {
+    return rows.map((r) => r.map(csvEscape).join(',')).join('\r\n') + '\r\n';
+  }
+
+  /** Accepts ISO, M/D/YYYY (US), D.M.YYYY (EU), YYYY/MM/DD. */
+  function parseFlexibleDate(raw) {
+    const s = String(raw == null ? '' : raw).trim();
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
+    if (m) return asDate(m[1], m[2], m[3]);
+    m = /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(s);
+    if (m) return asDate(m[1], m[2], m[3]);
+    m = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(s);
+    if (m) return asDate(expandYear(m[3]), m[1], m[2]); // US M/D/Y
+    m = /^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/.exec(s);
+    if (m) return asDate(expandYear(m[3]), m[2], m[1]); // EU D.M.Y
+    return null;
+  }
+
+  function expandYear(y) {
+    return y.length === 2 ? String(2000 + Number(y)) : y;
+  }
+
+  function asDate(y, m, d) {
+    const iso = y + '-' + pad2(Number(m)) + '-' + pad2(Number(d));
+    return isValidISODate(iso) ? iso : null;
+  }
+
+  /** Map a header row to CSV fields. Returns null when essentials are missing. */
+  function detectCsvMapping(headerRow) {
+    const ALIASES = {
+      date: ['date', 'transactiondate', 'postingdate', 'posteddate', 'txdate', 'trandate', 'valuedate'],
+      payee: ['payee', 'description', 'merchant', 'name', 'details', 'narrative', 'transaction'],
+      outflow: ['outflow', 'out', 'debit', 'withdrawal', 'withdrawals', 'expense', 'paidout', 'amountout'],
+      inflow: ['inflow', 'in', 'credit', 'deposit', 'deposits', 'income', 'received', 'amountin'],
+      amount: ['amount', 'value', 'amt', 'transactionamount', 'amounteur', 'amountusd'],
+      memo: ['memo', 'note', 'notes', 'comment', 'remarks'],
+      category: ['category', 'categories', 'categoryname'],
+      account: ['account', 'accountname'],
+    };
+    const norm = headerRow.map((h) => String(h == null ? '' : h).toLowerCase().replace(/[^a-z0-9]/g, ''));
+    const map = {};
+    const used = new Set();
+    for (const field of Object.keys(ALIASES)) {
+      const i = norm.findIndex((h, idx) => !used.has(idx) && ALIASES[field].indexOf(h) !== -1);
+      if (i !== -1) { map[field] = i; used.add(i); }
+    }
+    if (map.date == null || map.payee == null) return null;
+    if (map.outflow == null && map.inflow == null && map.amount == null) return null;
+    return map;
+  }
+
+  /**
+   * Convert CSV data rows into transactions.
+   * Returns { txns, errors, newAccounts, newCategories }; txns are plain
+   * objects (id assigned later by normalizeTransaction at apply time).
+   */
+  function rowsToTransactions(model, rows, mapping, opts) {
+    const o = opts || {};
+    const errors = [];
+    const txns = [];
+    const newAccounts = [];
+    const newCategories = [];
+    const accountByName = new Map(model.accounts.map((a) => [a.name.toLowerCase(), a]));
+    const catByName = new Map(allCategories(model).map((x) => [x.cat.name.toLowerCase(), x.cat]));
+    const incomeCats = incomeCategories(model);
+
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      const lineNo = r + 2; // +1 header, +1 one-based
+      const get = (idx) => (idx == null || idx >= row.length ? '' : String(row[idx]).trim());
+
+      const date = parseFlexibleDate(get(mapping.date));
+      if (!date) { errors.push({ line: lineNo, message: 'Unrecognized date "' + get(mapping.date) + '".' }); continue; }
+
+      const outRaw = mapping.outflow != null ? get(mapping.outflow) : '';
+      const infRaw = mapping.inflow != null ? get(mapping.inflow) : '';
+      let out = outRaw === '' ? 0 : parseAmount(outRaw);
+      let inf = infRaw === '' ? 0 : parseAmount(infRaw);
+      if (outRaw !== '' && out == null) { errors.push({ line: lineNo, message: 'Invalid outflow amount.' }); continue; }
+      if (infRaw !== '' && inf == null) { errors.push({ line: lineNo, message: 'Invalid inflow amount.' }); continue; }
+      if (mapping.amount != null) {
+        const v = parseAmount(get(mapping.amount));
+        if (v == null || v === 0) { errors.push({ line: lineNo, message: 'Invalid or zero amount.' }); continue; }
+        if (v < 0) out = -v; else inf = v;
+      }
+      if ((out || 0) > 0 && (inf || 0) > 0) { errors.push({ line: lineNo, message: 'Row has both outflow and inflow.' }); continue; }
+      if (!(out > 0 || inf > 0)) { errors.push({ line: lineNo, message: 'Missing amount.' }); continue; }
+
+      let account = null;
+      const accountName = get(mapping.account);
+      if (accountName) {
+        account = accountByName.get(accountName.toLowerCase());
+        if (!account) {
+          if (o.createMissingAccounts === false) { errors.push({ line: lineNo, message: 'Unknown account "' + accountName + '".' }); continue; }
+          account = { id: uid(), name: accountName.slice(0, 80), onBudget: true };
+          model.accounts.push(account);
+          accountByName.set(accountName.toLowerCase(), account);
+          newAccounts.push(account.name);
+        }
+      } else if (o.defaultAccountId && findAccount(model, o.defaultAccountId)) {
+        account = findAccount(model, o.defaultAccountId);
+      } else {
+        errors.push({ line: lineNo, message: 'No account in row and no default account selected.' }); continue;
+      }
+
+      let categoryId = null;
+      const catName = get(mapping.category);
+      if (catName) {
+        let cat = catByName.get(catName.toLowerCase());
+        if (!cat) {
+          if (o.createMissingCategories === false) { errors.push({ line: lineNo, message: 'Unknown category "' + catName + '".' }); continue; }
+          cat = { id: uid(), name: catName.slice(0, 80) };
+          let group = model.categoryGroups.find((g) => g.name === 'Imported' && !g.isIncome);
+          if (!group) { group = { id: uid(), name: 'Imported', isIncome: false, categories: [] }; model.categoryGroups.push(group); }
+          group.categories.push(cat);
+          catByName.set(catName.toLowerCase(), cat);
+          newCategories.push(cat.name);
+        }
+        categoryId = cat.id;
+      } else if (inf > 0) {
+        categoryId = incomeCats.length ? incomeCats[0].id : null;
+        if (!categoryId) { errors.push({ line: lineNo, message: 'No income category exists for this inflow.' }); continue; }
+      } else {
+        let cat = catByName.get('uncategorized');
+        if (!cat) {
+          if (o.createMissingCategories === false) { errors.push({ line: lineNo, message: 'Missing category.' }); continue; }
+          cat = { id: uid(), name: 'Uncategorized' };
+          let group = model.categoryGroups.find((g) => g.name === 'Imported' && !g.isIncome);
+          if (!group) { group = { id: uid(), name: 'Imported', isIncome: false, categories: [] }; model.categoryGroups.push(group); }
+          group.categories.push(cat);
+          catByName.set('uncategorized', cat);
+          newCategories.push(cat.name);
+        }
+        categoryId = cat.id;
+      }
+
+      txns.push({
+        date,
+        accountId: account.id,
+        payee: get(mapping.payee).slice(0, 200),
+        categoryId,
+        memo: get(mapping.memo).slice(0, 500),
+        outflowCents: out > 0 ? out : 0,
+        inflowCents: inf > 0 ? inf : 0,
+        cleared: true,
+      });
+    }
+    return { txns, errors, newAccounts, newCategories };
+  }
+
+  /** Transactions CSV export (LibreBudget's own round-trip format). */
+  function transactionsToCsv(model) {
+    const head = ['Date', 'Account', 'Payee', 'Category', 'Memo', 'Outflow', 'Inflow', 'Cleared'];
+    const rows = [head];
+    const txns = model.transactions.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    for (const t of txns) {
+      rows.push([
+        t.date,
+        findAccount(model, t.accountId) ? findAccount(model, t.accountId).name : '',
+        t.payee,
+        t.categoryId && findCategory(model, t.categoryId) ? findCategory(model, t.categoryId).cat.name : '',
+        t.memo,
+        t.outflowCents ? centsToInput(t.outflowCents) : '',
+        t.inflowCents ? centsToInput(t.inflowCents) : '',
+        t.cleared ? 'y' : 'n',
+      ]);
+    }
+    return toCsv(rows);
+  }
+
+  // persistence helpers -----------------------------------------------------
+
+  function serializeModel(model) {
+    return JSON.stringify(model);
+  }
+
+  function parseModelJson(text) {
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { return { ok: false, error: 'Not valid JSON.' }; }
+    const check = validateModel(obj);
+    if (!check.ok) return check;
+    return migrateModel(obj);
+  }
+
+  // sample data -------------------------------------------------------------
+
+  function sampleModel(today) {
+    const m = emptyModel();
+    m.settings.currencySymbol = '$';
+    m.accounts.push({ id: uid(), name: 'Checking', onBudget: true });
+    m.accounts.push({ id: uid(), name: 'Cash', onBudget: true });
+    const checking = m.accounts[0].id;
+    const cash = m.accounts[1].id;
+
+    const mkGroup = (name, catNames) => {
+      const g = { id: uid(), name, isIncome: false, categories: catNames.map((n) => ({ id: uid(), name: n })) };
+      m.categoryGroups.push(g);
+      return g;
+    };
+    const essentials = mkGroup('Essentials', ['Rent', 'Groceries', 'Utilities', 'Transport']);
+    const lifestyle = mkGroup('Lifestyle', ['Dining Out', 'Entertainment', 'Subscriptions']);
+    const savings = mkGroup('Savings', ['Emergency Fund', 'Vacation']);
+    const incomeCat = m.categoryGroups[0].categories[0];
+
+    const thisMonth = monthKeyOf(today);
+    const months = [shiftMonth(thisMonth, -2), shiftMonth(thisMonth, -1), thisMonth];
+    const D = (mk, day) => mk + '-' + pad2(Math.min(Math.max(day, 1), 28));
+    let seq = 0;
+    const addTx = (mk, day, accountId, payee, catId, out, inf, memo) => {
+      m.transactions.push({
+        id: 'sample-' + (seq += 1),
+        date: D(mk, day),
+        accountId,
+        transferAccountId: null,
+        payee,
+        categoryId: catId,
+        memo: memo || '',
+        outflowCents: out,
+        inflowCents: inf,
+        cleared: true,
+      });
+    };
+    const budget = (mk, cat, cents) => { m.budgets[mk] = m.budgets[mk] || {}; m.budgets[mk][cat.id] = cents; };
+
+    for (const mk of months) {
+      budget(mk, essentials.categories[0], 95000);
+      budget(mk, essentials.categories[1], 32000);
+      budget(mk, essentials.categories[2], 9000);
+      budget(mk, essentials.categories[3], 6000);
+      budget(mk, lifestyle.categories[0], 12000);
+      budget(mk, lifestyle.categories[1], 4000);
+      budget(mk, lifestyle.categories[2], 3000);
+      budget(mk, savings.categories[0], 15000);
+      budget(mk, savings.categories[1], 5000);
+
+      addTx(mk, 1, checking, 'Employer', incomeCat.id, 0, 240000, 'Salary');
+      addTx(mk, 3, checking, 'Landlord', essentials.categories[0].id, 95000, 0, 'Rent');
+      addTx(mk, 5, checking, 'Corner Market', essentials.categories[1].id, 5840, 0);
+      addTx(mk, 12, checking, 'Corner Market', essentials.categories[1].id, 7625, 0);
+      addTx(mk, 21, checking, 'Groco', essentials.categories[1].id, 4110, 0);
+      addTx(mk, 8, checking, 'City Power', essentials.categories[2].id, 8820, 0);
+      addTx(mk, 9, checking, 'Metro Fuel', essentials.categories[3].id, 4250, 0);
+      addTx(mk, 14, checking, 'Noodle Bar', lifestyle.categories[0].id, 2375, 0);
+      addTx(mk, 17, checking, 'Cineplex', lifestyle.categories[1].id, 1299, 0);
+      addTx(mk, 2, checking, 'StreamService', lifestyle.categories[2].id, 999, 0);
+      m.transactions.push({
+        id: 'sample-' + (seq += 1),
+        date: D(mk, 10),
+        accountId: checking,
+        transferAccountId: cash,
+        payee: 'Transfer to Cash',
+        categoryId: null,
+        memo: '',
+        outflowCents: 6000,
+        inflowCents: 0,
+        cleared: true,
+      });
+    }
+    // a refund in the current month demonstrates inflow on an expense category
+    addTx(thisMonth, 6, checking, 'Groco', essentials.categories[1].id, 0, 1250, 'Returned items');
+    return m;
+  }
+
+  return {
+    SCHEMA_VERSION, STORAGE_KEY, MONTH_NAMES,
+    uid, monthKeyOf, shiftMonth, monthDiff, monthLabel, isValidISODate, todayISO,
+    parseAmount, formatCents, centsToInput,
+    emptyModel, validateModel, migrateModel, normalizeTransaction, checkStoredTransaction,
+    upsertTransaction, deleteTransaction,
+    upsertAccount, deleteAccount, deleteAccountCascade,
+    upsertCategoryGroup, deleteCategoryGroup, upsertCategory, deleteCategory,
+    setBudget, copyBudgetFromPreviousMonth,
+    findAccount, findCategory, allCategories, incomeCategories, expenseCategories,
+    countTxnsByAccount, countTxnsByCategory,
+    monthActivityByCategory, accountBalance, firstBudgetMonth, computeMonth,
+    parseCsv, csvEscape, toCsv, parseFlexibleDate, detectCsvMapping, rowsToTransactions, transactionsToCsv,
+    serializeModel, parseModelJson, sampleModel,
+  };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = LB;
+if (typeof window === 'object') window.LB = LB;
+
+</script>
+<script>
+/*
+ * LibreBudget — application infrastructure.
+ * State, persistence, theming, money formatting, modal/toast system and the
+ * small DOM helpers shared by the view modules. No feature logic lives here.
+ */
+'use strict';
+
+(function () {
+  const App = {
+    model: null,
+    corruptRaw: null, // raw localStorage payload kept if parsing ever fails
+    ui: {
+      view: 'budget',
+      month: LB.monthKeyOf(LB.todayISO()),
+      txFilters: { text: '', accountId: '', categoryId: '', period: 'this' },
+    },
+  };
+
+  // ------------------------------------------------------------ rendering
+
+  function render() {
+    Views.render();
+  }
+
+  // ---------------------------------------------------------- persistence
+
+  function save() {
+    try {
+      localStorage.setItem(LB.STORAGE_KEY, LB.serializeModel(App.model));
+    } catch (e) {
+      toast('Could not save data: ' + e.message, 'danger');
+    }
+  }
+
+  function loadSaved() {
+    let raw = null;
+    try { raw = localStorage.getItem(LB.STORAGE_KEY); } catch (e) { /* private mode etc. */ }
+    if (!raw) return null;
+    const res = LB.parseModelJson(raw);
+    if (res.ok) return res.model;
+    App.corruptRaw = raw;
+    return null;
+  }
+
+  // --------------------------------------------------------------- theme
+
+  const THEMES = ['light', 'dark', 'oled'];
+  const THEME_LABEL = { light: 'light', dark: 'dark', 'oled': 'OLED black' };
+
+  function applyTheme(theme) {
+    if (THEMES.indexOf(theme) === -1) theme = 'light';
+    App.model.settings.theme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    const btn = document.getElementById('theme-toggle');
+    if (btn) {
+      const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+      btn.setAttribute('aria-label', 'Switch to ' + THEME_LABEL[next] + ' theme');
+      btn.innerHTML = icon(theme === 'light' ? 'sun' : theme === 'dark' ? 'moon' : 'star');
+    }
+  }
+
+  function cycleTheme() {
+    const next = THEMES[(THEMES.indexOf(App.model.settings.theme) + 1) % THEMES.length];
+    applyTheme(next);
+    save();
+  }
+
+  // -------------------------------------------------------------- helpers
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
+  }
+
+  function fmt(cents) {
+    return LB.formatCents(cents, { symbol: App.model.settings.currencySymbol || '' });
+  }
+
+  /** Event delegation helper: runs handler(evt, target) for matches under root. */
+  function on(root, selector, event, handler) {
+    root.addEventListener(event, (e) => {
+      const t = e.target.closest(selector);
+      if (t && root.contains(t)) handler(e, t);
+    });
+  }
+
+  // ---------------------------------------------------------------- icons
+
+  const ICONS = {
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    left: '<path d="M15 5l-7 7 7 7"/>',
+    right: '<path d="M9 5l7 7-7 7"/>',
+    edit: '<path d="M4 20l4.5-1L20 7.5 16.5 4 5 15.5 4 20z"/>',
+    trash: '<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    down: '<path d="M12 4v12M6 10l6 6 6-6"/>',
+    up: '<path d="M12 20V8M6 14l6-6 6 6"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/>',
+    moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+    star: '<path d="M12 3l2.7 5.9 6.3.7-4.7 4.3 1.3 6.1L12 16.8l-5.6 3.2 1.3-6.1L3 9.6l6.3-.7z"/>',
+    search: '<circle cx="11" cy="11" r="6"/><path d="M15.8 15.8L20.5 20.5"/>',
+    wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M15.5 14.5H18"/>',
+    swap: '<path d="M7 8.5h10.5M14.5 5l3.5 3.5-3.5 3.5M17 15.5H6.5M9.5 12L6 15.5 9.5 19"/>',
+    chart: '<path d="M4 20v-9M10 20V4M16 20v-6M21.5 20H2.5"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19.5 7"/>',
+    gear: '<circle cx="12" cy="12" r="3.4"/><path d="M12 2.9v2.8M12 18.3v2.8M3.6 7.4l2.4 1.4M18 15.2l2.4 1.4M3.6 16.6L6 15.2M18 8.8l2.4-1.4"/>',
+  };
+
+  function icon(name, label) {
+    const a = label
+      ? ' role="img" aria-label="' + esc(label) + '"'
+      : ' aria-hidden="true"';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8'
+      + '" stroke-linecap="round" stroke-linejoin="round" class="icon"' + a + '>' + ICONS[name] + '</svg>';
+  }
+
+  // ---------------------------------------------------------------- toast
+
+  let toastTimer = null;
+  function toast(message, kind) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = message;
+    el.className = 'toast' + (kind ? ' toast-' + kind : '');
+    el.hidden = false;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 3500);
+  }
+
+  // ---------------------------------------------------------------- modal
+
+  const modal = { sheet: null, lastFocus: null };
+
+  function focusables(container) {
+    return Array.from(container.querySelectorAll(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    )).filter((el) => !el.disabled && el.offsetParent !== null);
+  }
+
+  function onModalKeydown(e) {
+    if (!modal.sheet) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
+    if (e.key === 'Tab') {
+      const list = focusables(modal.sheet);
+      if (!list.length) return;
+      const first = list[0], last = list[list.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  }
+
+  function openModal(opts) {
+    closeModal();
+    modal.lastFocus = document.activeElement;
+    const overlay = document.createElement('div');
+    overlay.className = 'overlay';
+    overlay.innerHTML =
+      '<div class="sheet' + (opts.wide ? ' sheet-wide' : '') + '" role="dialog" aria-modal="true" aria-labelledby="dlg-title">'
+      +   '<header class="sheet-head"><h2 id="dlg-title">' + esc(opts.title) + '</h2>'
+      +     '<button type="button" class="icon-btn" data-close aria-label="Close dialog">' + icon('x') + '</button>'
+      +   '</header>'
+      +   '<div class="sheet-body">' + opts.body + '</div>'
+      + '</div>';
+    document.body.appendChild(overlay);
+    document.body.classList.add('no-scroll');
+    modal.sheet = overlay.firstElementChild;
+    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closeModal(); });
+    on(overlay, '[data-close]', 'click', () => closeModal());
+    document.addEventListener('keydown', onModalKeydown);
+    if (opts.onMount) opts.onMount(modal.sheet);
+    const target = modal.sheet.querySelector('[autofocus], input, select, textarea, button:not([data-close])');
+    if (target) target.focus();
+    return modal.sheet;
+  }
+
+  function closeModal() {
+    if (!modal.sheet) return;
+    const sheet = modal.sheet;
+    modal.sheet = null;
+    document.removeEventListener('keydown', onModalKeydown);
+    document.body.classList.remove('no-scroll');
+    sheet.closest('.overlay').remove();
+    if (modal.lastFocus && document.contains(modal.lastFocus)) modal.lastFocus.focus();
+  }
+
+  /** Promise-based destructive-action confirmation. */
+  function confirmDialog(opts) {
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (v) => { if (!done) { done = true; closeModal(); resolve(v); } };
+      openModal({
+        title: opts.title,
+        body:
+          '<p class="confirm-message">' + opts.message + '</p>'
+          + '<div class="form-actions">'
+          + '<button type="button" class="btn" data-cancel>Cancel</button>'
+          + '<button type="button" class="btn ' + (opts.danger === false ? 'btn-primary' : 'btn-danger') + '" data-ok>'
+          + esc(opts.confirmLabel || 'Delete') + '</button></div>',
+        onMount(sheet) {
+          on(sheet, '[data-ok]', 'click', () => finish(true));
+          on(sheet, '[data-cancel]', 'click', () => finish(false));
+        },
+      });
+      modal.sheet.querySelector('[data-close]').addEventListener('click', () => finish(false));
+    });
+  }
+
+  // ------------------------------------------------------------- download
+
+  function download(filename, content, mime) {
+    const blob = new Blob([content], { type: mime || 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function emptyState(title, body, actionHtml) {
+    return '<div class="empty"><h2>' + esc(title) + '</h2><p>' + body + '</p>' + (actionHtml || '') + '</div>';
+  }
+
+  // ----------------------------------------------------------------- init
+
+  function init() {
+    App.model = loadSaved() || LB.emptyModel();
+    if (App.corruptRaw) {
+      // Keep the broken payload; let the user copy it out before anything overwrites it.
+      setTimeout(() => {
+        openModal({
+          title: 'Stored data could not be read',
+          body: '<p>LibreBudget found data in this browser that does not match its schema. '
+            + 'It has <strong>not</strong> been overwritten. You can copy it below before starting fresh.</p>'
+            + '<textarea class="raw-json" readonly rows="8">' + esc(App.corruptRaw) + '</textarea>'
+            + '<div class="form-actions">'
+            + '<button type="button" class="btn" id="copy-raw">Copy to clipboard</button>'
+            + '<button type="button" class="btn btn-primary" id="wipe-raw">Close and start fresh</button></div>',
+          onMount(sheet) {
+            on(sheet, '#copy-raw', 'click', () => {
+              const raw = App.corruptRaw || '';
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(raw).then(() => toast('Copied'), () => toast('Copy failed — select the text manually', 'danger'));
+              } else toast('Clipboard unavailable — select the text manually', 'danger');
+            });
+            on(sheet, '#wipe-raw', 'click', () => { closeModal(); });
+          },
+        });
+      }, 150);
+    }
+
+    applyTheme(App.model.settings.theme || 'light');
+    wireChrome();
+    render();
+  }
+
+  function wireChrome() {
+    on(document, '[data-nav]', 'click', (e, btn) => {
+      App.ui.view = btn.getAttribute('data-nav');
+      render();
+    });
+    const themeBtn = document.getElementById('theme-toggle');
+    if (themeBtn) themeBtn.addEventListener('click', cycleTheme);
+  }
+
+  // exports ----------------------------------------------------------------
+
+  window.UI = {
+    App, render, save, loadSaved, applyTheme, cycleTheme,
+    esc, fmt, icon, on, toast, openModal, closeModal, confirmDialog,
+    download, emptyState,
+  };
+
+  window.Views = {};
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+</script>
+<script>
+/*
+ * LibreBudget — views: shell (nav), Budget and Accounts.
+ * Transaction, Report and Settings views live in other modules and
+ * register themselves on the Views registry.
+ */
+'use strict';
+
+(function () {
+  const { App, esc, fmt, icon, on, save, toast, render } = UI;
+
+  const REGISTRY = {};
+  Views.register = function (name, fn) { REGISTRY[name] = fn; };
+
+  Views.render = function () {
+    // nav active state
+    document.querySelectorAll('[data-nav]').forEach((btn) => {
+      const active = btn.getAttribute('data-nav') === App.ui.view;
+      btn.classList.toggle('active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+    const main = document.getElementById('main');
+    const view = REGISTRY[App.ui.view] || REGISTRY.budget;
+    main.innerHTML = '';
+    view(main);
+    if (App._focusMain) { App._focusMain = false; main.focus(); }
+    if (App._refocus) {
+      const el = main.querySelector(App._refocus);
+      App._refocus = null;
+      if (el) {
+        el.focus();
+        const len = el.value ? String(el.value).length : 0;
+        try { el.setSelectionRange(len, len); } catch (_) { /* non-text input */ }
+      }
+    }
+  };
+
+  function setView(name) {
+    App.ui.view = name;
+    App._focusMain = true;
+    render();
+  }
+  Views.setView = setView;
+
+  // =============================================================== Budget
+
+  function monthNav() {
+    return '<div class="month-nav">'
+      + '<button type="button" class="icon-btn" data-month="-1" aria-label="Previous month">' + icon('left') + '</button>'
+      + '<span class="month-label" id="month-label">' + LB.monthLabel(App.ui.month) + '</span>'
+      + '<button type="button" class="icon-btn" data-month="1" aria-label="Next month">' + icon('right') + '</button>'
+      + '<button type="button" class="btn btn-small" data-month-today>Today</button>'
+      + '</div>';
+  }
+
+  function renderBudget(main) {
+    const m = App.model;
+    const calc = LB.computeMonth(m, App.ui.month);
+    const expenseGroups = calc.groups.filter((g) => !g.isIncome);
+    const incomeGroups = calc.groups.filter((g) => g.isIncome);
+    const hasAccounts = m.accounts.length > 0;
+
+    let h = '<div class="view-head"><h1>Budget</h1>' + monthNav() + '</div>';
+
+    if (!hasAccounts) {
+      main.innerHTML = h + UI.emptyState(
+        'Add your first account',
+        'LibreBudget budgets the money in your accounts. Create one to get started.',
+        '<button type="button" class="btn btn-primary" data-nav="accounts">' + icon('wallet', '') + 'Go to accounts</button>'
+      );
+      return;
+    }
+
+    const unCls = calc.unassigned < 0 ? 'neg' : 'ok';
+    h += '<div class="budget-toolbar">'
+      + '<div class="assign-chip ' + unCls + '"><span class="chip-label">Ready to assign</span>'
+      + '<strong>' + fmt(calc.unassigned) + '</strong>'
+      + (calc.overspentCarry < 0
+          ? '<span class="chip-note">' + fmt(-calc.overspentCarry) + ' overspent last month</span>'
+          : (calc.unassigned < 0 ? '<span class="chip-note">over-assigned this month</span>' : ''))
+      + '</div>'
+      + '<div class="toolbar-actions">'
+      + '<button type="button" class="btn" id="copy-budget">Copy last month</button>'
+      + '<button type="button" class="btn" id="add-group">' + icon('plus', '') + 'New group</button>'
+      + '</div></div>';
+
+    if (!expenseGroups.length && !incomeGroups.length) {
+      h += UI.emptyState('No categories yet', 'Create a category group, then add categories to it.', '');
+    } else {
+      h += '<div class="table-wrap"><table class="budget-table"><thead><tr>'
+        + '<th scope="col">Category</th><th scope="col" class="num">Budgeted</th>'
+        + '<th scope="col" class="num">Activity</th><th scope="col" class="num">Available</th>'
+        + '</tr></thead>';
+
+      for (const g of incomeGroups.concat(expenseGroups)) h += groupTableBody(g, calc);
+      h += '</table></div>';
+      h += '<form class="inline-form group-form" id="group-form" hidden>'
+        + '<label class="sr-only" for="new-group-name">New group name</label>'
+        + '<input id="new-group-name" maxlength="80" placeholder="New category group name">'
+        + '<button type="submit" class="btn btn-primary">Create group</button>'
+        + '<button type="button" class="btn" data-cancel-group>Cancel</button></form>';
+    }
+    main.innerHTML = h;
+    wireBudget(main, calc);
+  }
+
+  function groupTableBody(g, calc) {
+    const isIncome = g.isIncome;
+    let h = '<tbody class="group-body" data-group="' + esc(g.id) + '">';
+    h += '<tr class="group-row"><th scope="rowgroup" class="group-cell"><span class="group-name">' + esc(g.name) + '</span>';
+    if (!isIncome) {
+      h += '<button type="button" class="icon-btn sm" data-add-category="' + esc(g.id) + '" aria-label="Add category to ' + esc(g.name) + '">' + icon('plus') + '</button>'
+        + '<button type="button" class="icon-btn sm" data-edit-group="' + esc(g.id) + '" aria-label="Rename group ' + esc(g.name) + '">' + icon('edit') + '</button>'
+        + '<button type="button" class="icon-btn sm" data-delete-group="' + esc(g.id) + '" aria-label="Delete group ' + esc(g.name) + '">' + icon('trash') + '</button>';
+    }
+    h += '</th>'
+      + '<td class="num">' + (isIncome ? '<span class="muted">—</span>' : fmt(g.totalBudgeted)) + '</td>'
+      + '<td class="num">' + fmt(g.totalActivity) + '</td>'
+      + '<td class="num">' + (isIncome ? '<span class="muted">—</span>' : moneyCell(g.totalAvailable, false)) + '</td></tr>';
+
+    for (const c of g.categories) {
+      const label = esc(c.name) + ', ' + LB.monthLabel(calc.month);
+      if (isIncome) {
+        h += '<tr><td><span class="cat-name">' + esc(c.name) + '</span></td>'
+          + '<td class="num muted">—</td>'
+          + '<td class="num">' + fmt(c.activity) + '</td>'
+          + '<td class="num muted">—</td></tr>';
+      } else {
+        h += '<tr><td>'
+          + '<button type="button" class="cat-name" data-edit-category="' + esc(c.id) + '" aria-label="Edit category ' + esc(c.name) + '">' + esc(c.name) + '</button>'
+          + '</td>'
+          + '<td class="num"><button type="button" class="budget-cell" data-budget-cell="' + esc(c.id) + '" data-value="' + c.budgeted + '" data-name="' + esc(c.name) + '" aria-label="Budgeted for ' + label + ': ' + fmt(c.budgeted) + '">' + fmt(c.budgeted) + '</button></td>'
+          + '<td class="num">' + fmt(c.activity) + '</td>'
+          + '<td class="num">' + moneyCell(c.available, true) + '</td></tr>';
+      }
+    }
+    h += '</tbody>';
+    return h;
+  }
+
+  /** Available money with semantic state; cell=true adds a color class. */
+  function moneyCell(cents, cell) {
+    const cls = cents < 0 ? ' neg' : cents === 0 ? ' zero' : '';
+    return '<span class="' + (cell ? 'money' + cls : cls.trim() || 'money') + '">' + fmt(cents) + '</span>';
+  }
+
+  function wireBudget(main, calc) {
+    on(main, '[data-month]', 'click', (e, btn) => {
+      App.ui.month = LB.shiftMonth(App.ui.month, Number(btn.getAttribute('data-month')));
+      render();
+    });
+    on(main, '[data-month-today]', 'click', () => {
+      App.ui.month = LB.monthKeyOf(LB.todayISO());
+      render();
+    });
+
+    on(main, '#copy-budget', 'click', () => {
+      const res = LB.copyBudgetFromPreviousMonth(App.model, App.ui.month);
+      save();
+      render();
+      toast(res.copied ? 'Copied ' + res.copied + ' budget amounts from ' + LB.monthLabel(LB.shiftMonth(App.ui.month, -1)) : 'Previous month has no budget amounts');
+    });
+
+    on(main, '#add-group', 'click', () => {
+      const f = main.querySelector('#group-form');
+      f.hidden = !f.hidden;
+      if (!f.hidden) f.querySelector('input').focus();
+    });
+    on(main, '[data-cancel-group]', 'click', () => { main.querySelector('#group-form').hidden = true; });
+    on(main, '#group-form', 'submit', (e) => {
+      e.preventDefault();
+      const input = main.querySelector('#new-group-name');
+      const res = LB.upsertCategoryGroup(App.model, { name: input.value });
+      if (!res.ok) { toast(res.error, 'danger'); return; }
+      input.value = '';
+      save(); render();
+    });
+
+    on(main, '[data-budget-cell]', 'click', (e, btn) => beginBudgetEdit(btn));
+
+    on(main, '[data-add-category]', 'click', (e, btn) => {
+      const tbody = btn.closest('tbody');
+      let row = tbody.querySelector('.inline-row');
+      if (!row) {
+        row = document.createElement('tr');
+        row.className = 'inline-row';
+        row.innerHTML = '<td colspan="4"><form class="inline-form">'
+          + '<label class="sr-only">Category name</label>'
+          + '<input maxlength="80" placeholder="New category name">'
+          + '<button type="submit" class="btn btn-primary">Add</button>'
+          + '<button type="button" class="btn" data-cancel-inline>Cancel</button>'
+          + '</form></td></tr>';
+        tbody.appendChild(row);
+        on(row, 'form', 'submit', (ev, form) => {
+          ev.preventDefault();
+          const input = form.querySelector('input');
+          const res = LB.upsertCategory(App.model, { name: input.value, groupId: tbody.getAttribute('data-group') });
+          if (!res.ok) { toast(res.error, 'danger'); return; }
+          save(); render();
+        });
+        on(row, '[data-cancel-inline]', 'click', () => { row.remove(); });
+      }
+      row.querySelector('input').focus();
+    });
+
+    on(main, '[data-edit-group]', 'click', (e, btn) => {
+      const id = btn.getAttribute('data-edit-group');
+      const g = App.model.categoryGroups.find((x) => x.id === id);
+      promptText('Rename group', 'Group name', g.name, (name) => {
+        const res = LB.upsertCategoryGroup(App.model, { id, name });
+        if (!res.ok) { toast(res.error, 'danger'); return false; }
+        save(); render();
+        return true;
+      });
+    });
+
+    on(main, '[data-delete-group]', 'click', (e, btn) => {
+      const id = btn.getAttribute('data-delete-group');
+      const g = App.model.categoryGroups.find((x) => x.id === id);
+      UI.confirmDialog({
+        title: 'Delete group',
+        message: 'Delete the category group <strong>' + esc(g.name) + '</strong> and its categories? Categories with transactions block deletion.',
+        confirmLabel: 'Delete group',
+      }).then((ok) => {
+        if (!ok) return;
+        const res = LB.deleteCategoryGroup(App.model, id);
+        if (!res.ok) toast(res.error, 'danger');
+        else { save(); render(); }
+      });
+    });
+
+    on(main, '[data-edit-category]', 'click', (e, btn) => {
+      const id = btn.getAttribute('data-edit-category');
+      const hit = LB.findCategory(App.model, id);
+      promptText('Edit category', 'Category name', hit.cat.name, (name) => {
+        const res = LB.upsertCategory(App.model, { id, name });
+        if (!res.ok) { toast(res.error, 'danger'); return false; }
+        save(); render();
+        return true;
+      });
+    });
+  }
+
+  function beginBudgetEdit(btn) {
+    const td = btn.closest('td');
+    const catId = btn.getAttribute('data-budget-cell');
+    const catName = btn.getAttribute('data-name');
+    const current = Number(btn.getAttribute('data-value')) || 0;
+    td.innerHTML = '<input type="text" inputmode="decimal" class="cell-input" value="' + LB.centsToInput(current)
+      + '" aria-label="Budgeted amount for ' + esc(catName) + ', ' + LB.monthLabel(App.ui.month) + '">';
+    const input = td.querySelector('input');
+    input.focus();
+    input.select();
+    let closed = false;
+    const finish = (commit) => {
+      if (closed) return;
+      closed = true;
+      if (!commit) { render(); return; }
+      const v = LB.parseAmount(input.value);
+      if (v === null) { toast('Not a valid amount', 'danger'); render(); return; }
+      const res = LB.setBudget(App.model, App.ui.month, catId, v);
+      if (!res.ok) toast(res.error, 'danger');
+      save();
+      render();
+    };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+      else if (e.key === 'Escape') finish(false);
+    });
+    input.addEventListener('blur', () => finish(true));
+  }
+
+  /** Small single-field dialog; onSubmit returns true to close. */
+  function promptText(title, label, value, onSubmit) {
+    UI.openModal({
+      title,
+      body: '<form id="prompt-form" class="stack"><div class="field">'
+        + '<label for="prompt-input">' + esc(label) + '</label>'
+        + '<input id="prompt-input" maxlength="80" value="' + esc(value) + '" required>'
+        + '</div><p class="form-error" hidden></p>'
+        + '<div class="form-actions"><button type="button" class="btn" data-cancel>Cancel</button>'
+        + '<button type="submit" class="btn btn-primary">Save</button></div></form>',
+      onMount(sheet) {
+        const form = sheet.querySelector('#prompt-form');
+        const err = sheet.querySelector('.form-error');
+        on(sheet, '[data-cancel]', 'click', () => UI.closeModal());
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = sheet.querySelector('#prompt-input');
+          if (!input.value.trim()) { err.textContent = 'Name is required.'; err.hidden = false; return; }
+          if (onSubmit(input.value.trim()) !== false) UI.closeModal();
+        });
+      },
+    });
+  }
+  Views.promptText = promptText;
+
+  // ============================================================= Accounts
+
+  function renderAccounts(main) {
+    const m = App.model;
+    let h = '<div class="view-head"><h1>Accounts</h1></div>';
+    h += '<form class="inline-form page-form" id="account-form">'
+      + '<label class="sr-only" for="account-name">Account name</label>'
+      + '<input id="account-name" maxlength="80" placeholder="New account name">'
+      + '<button type="submit" class="btn btn-primary">' + icon('plus', '') + 'Add account</button></form>';
+
+    if (!m.accounts.length) {
+      h += UI.emptyState('No accounts', 'Add a checking or cash account. LibreBudget budgets across all of them.', '');
+    } else {
+      let total = 0;
+      h += '<ul class="account-list">';
+      for (const a of m.accounts) {
+        const bal = LB.accountBalance(m, a.id);
+        const cleared = LB.accountBalance(m, a.id, { clearedOnly: true });
+        const txns = LB.countTxnsByAccount(m, a.id);
+        total += bal;
+        h += '<li class="account-row">'
+          + '<div class="account-main">'
+          + '<button type="button" class="account-name" data-edit-account="' + esc(a.id) + '" aria-label="Rename account ' + esc(a.name) + '">' + esc(a.name) + '</button>'
+          + '<span class="account-meta">' + txns + ' transaction' + (txns === 1 ? '' : 's') + ' · cleared ' + fmt(cleared) + '</span>'
+          + '</div>'
+          + '<div class="account-side">'
+          + '<strong class="' + (bal < 0 ? 'money neg' : 'money') + '">' + fmt(bal) + '</strong>'
+          + '<button type="button" class="icon-btn sm" data-delete-account="' + esc(a.id) + '" aria-label="Delete account ' + esc(a.name) + '">' + icon('trash') + '</button>'
+          + '</div></li>';
+      }
+      h += '</ul>';
+      h += '<div class="total-row"><span>All accounts</span><strong>' + fmt(total) + '</strong></div>';
+    }
+    main.innerHTML = h;
+    wireAccounts(main);
+  }
+
+  function wireAccounts(main) {
+    on(main, '#account-form', 'submit', (e) => {
+      e.preventDefault();
+      const input = main.querySelector('#account-name');
+      const res = LB.upsertAccount(App.model, { name: input.value });
+      if (!res.ok) { toast(res.error, 'danger'); return; }
+      input.value = '';
+      save(); render();
+    });
+    on(main, '[data-edit-account]', 'click', (e, btn) => {
+      const id = btn.getAttribute('data-edit-account');
+      const a = LB.findAccount(App.model, id);
+      Views.promptText('Rename account', 'Account name', a.name, (name) => {
+        const res = LB.upsertAccount(App.model, { id, name });
+        if (!res.ok) { toast(res.error, 'danger'); return false; }
+        save(); render();
+        return true;
+      });
+    });
+    on(main, '[data-delete-account]', 'click', (e, btn) => {
+      const id = btn.getAttribute('data-delete-account');
+      const a = LB.findAccount(App.model, id);
+      const n = LB.countTxnsByAccount(App.model, id);
+      const message = n > 0
+        ? 'Delete <strong>' + esc(a.name) + '</strong> and its ' + n + ' transaction' + (n === 1 ? '' : 's') + '? This cannot be undone and changes past budget months.'
+        : 'Delete the empty account <strong>' + esc(a.name) + '</strong>?';
+      UI.confirmDialog({ title: 'Delete account', message, confirmLabel: 'Delete account' }).then((ok) => {
+        if (!ok) return;
+        const res = n > 0 ? LB.deleteAccountCascade(App.model, id) : LB.deleteAccount(App.model, id);
+        if (!res.ok) toast(res.error, 'danger');
+        else { save(); render(); toast('Account deleted'); }
+      });
+    });
+  }
+
+  REGISTRY.budget = renderBudget;
+  REGISTRY.accounts = renderAccounts;
+})();
+
+</script>
+<script>
+/*
+ * LibreBudget — Transactions view: list, filters, add/edit form.
+ */
+'use strict';
+
+(function () {
+  const { App, esc, fmt, icon, on, save, toast, render } = UI;
+  const MAX_ROWS = 500;
+
+  function filteredTxns() {
+    const m = App.model;
+    const f = App.ui.txFilters;
+    const now = App.ui.month;
+    let list = m.transactions.slice();
+    if (f.period === 'this') list = list.filter((t) => LB.monthKeyOf(t.date) === now);
+    else if (f.period === 'prev') list = list.filter((t) => LB.monthKeyOf(t.date) === LB.shiftMonth(now, -1));
+    else if (f.period === '3m') {
+      const start = LB.shiftMonth(now, -2);
+      list = list.filter((t) => { const k = LB.monthKeyOf(t.date); return k >= start && k <= now; });
+    }
+    if (f.accountId) list = list.filter((t) => t.accountId === f.accountId || t.transferAccountId === f.accountId);
+    if (f.categoryId) list = list.filter((t) => t.categoryId === f.categoryId);
+    if (f.text) {
+      const q = f.text.toLowerCase();
+      list = list.filter((t) => {
+        const cat = t.categoryId && LB.findCategory(m, t.categoryId) ? LB.findCategory(m, t.categoryId).cat.name.toLowerCase() : '';
+        const acc = LB.findAccount(m, t.accountId);
+        return t.payee.toLowerCase().includes(q)
+          || t.memo.toLowerCase().includes(q)
+          || cat.includes(q)
+          || (acc && acc.name.toLowerCase().includes(q));
+      });
+    }
+    list.sort((a, b) => (b.date < a.date ? -1 : b.date > a.date ? 1 : 0));
+    return list;
+  }
+
+  function categoryOptions(selectedId, transferSelected) {
+    const m = App.model;
+    let h = '<option value="__transfer__"' + (transferSelected ? ' selected' : '') + '>— Transfer between accounts —</option>';
+    for (const g of m.categoryGroups) {
+      if (!g.categories.length) continue;
+      h += '<optgroup label="' + esc(g.name) + '">';
+      for (const c of g.categories) {
+        h += '<option value="' + esc(c.id) + '"' + (c.id === selectedId && !transferSelected ? ' selected' : '') + '>' + esc(c.name) + '</option>';
+      }
+      h += '</optgroup>';
+    }
+    return h;
+  }
+
+  function accountOptions(selectedId, excludeId) {
+    let h = '';
+    for (const a of App.model.accounts) {
+      if (excludeId && a.id === excludeId) continue;
+      h += '<option value="' + esc(a.id) + '"' + (a.id === selectedId ? ' selected' : '') + '>' + esc(a.name) + '</option>';
+    }
+    return h;
+  }
+
+  function renderTransactions(main) {
+    const m = App.model;
+    const f = App.ui.txFilters;
+    const list = filteredTxns();
+    const shown = list.slice(0, MAX_ROWS);
+
+    let h = '<div class="view-head"><h1>Transactions</h1>'
+      + '<button type="button" class="btn btn-primary" id="add-tx">' + icon('plus', '') + 'Add transaction</button></div>';
+
+    h += '<div class="tx-filters">'
+      + '<div class="field grow"><label class="sr-only" for="f-text">Search transactions</label>'
+      + '<input id="f-text" type="search" placeholder="Search payee, category, memo, account…" value="' + esc(f.text) + '"></div>'
+      + '<div class="field"><label class="sr-only" for="f-account">Account</label><select id="f-account">'
+      + '<option value="">All accounts</option>' + accountOptions(f.accountId) + '</select></div>'
+      + '<div class="field"><label class="sr-only" for="f-category">Category</label><select id="f-category">'
+      + '<option value="">All categories</option>' + categoryOptions(f.categoryId, false) + '</select></div>'
+      + '<div class="field"><label class="sr-only" for="f-period">Period</label><select id="f-period">'
+      + '<option value="all"' + (f.period === 'all' ? ' selected' : '') + '>All time</option>'
+      + '<option value="this"' + (f.period === 'this' ? ' selected' : '') + '>This month</option>'
+      + '<option value="prev"' + (f.period === 'prev' ? ' selected' : '') + '>Last month</option>'
+      + '<option value="3m"' + (f.period === '3m' ? ' selected' : '') + '>Last 3 months</option>'
+      + '</select></div></div>';
+
+    if (!m.accounts.length) {
+      h += UI.emptyState('No accounts yet', 'Transactions belong to accounts. Create one first.', '');
+      main.innerHTML = h;
+      wireTransactions(main);
+      return;
+    }
+    if (!m.transactions.length) {
+      h += UI.emptyState('No transactions', 'Record what you earn and spend to see your budget in action.', '');
+      main.innerHTML = h;
+      wireTransactions(main);
+      return;
+    }
+
+    h += '<div class="table-wrap"><table class="tx-table"><thead><tr>'
+      + '<th scope="col">Date</th><th scope="col">Account</th><th scope="col">Payee</th>'
+      + '<th scope="col">Category</th><th scope="col" class="memo-col">Memo</th>'
+      + '<th scope="col" class="num">Outflow</th><th scope="col" class="num">Inflow</th>'
+      + '<th scope="col">Cleared</th><th scope="col"><span class="sr-only">Actions</span></th>'
+      + '</tr></thead><tbody>';
+    for (const t of shown) {
+      const acc = LB.findAccount(m, t.accountId);
+      const isTransfer = !!t.transferAccountId;
+      const cat = t.categoryId && LB.findCategory(m, t.categoryId);
+      h += '<tr>'
+        + '<td class="nowrap">' + esc(t.date) + '</td>'
+        + '<td>' + esc(acc ? acc.name : '?') + '</td>'
+        + '<td>' + esc(t.payee || '—') + '</td>'
+        + '<td>' + (cat ? esc(cat.cat.name) : (isTransfer ? '<span class="tag">transfer</span>' : '—')) + '</td>'
+        + '<td class="memo-col">' + esc(t.memo) + '</td>'
+        + '<td class="num">' + (t.outflowCents ? fmt(t.outflowCents) : '') + '</td>'
+        + '<td class="num inflow">' + (t.inflowCents ? fmt(t.inflowCents) : '') + '</td>'
+        + '<td><label class="clear-label"><input type="checkbox" data-clear="' + esc(t.id) + '"' + (t.cleared ? ' checked' : '') + ' aria-label="Cleared on ' + esc(t.date) + '"><span aria-hidden="true">' + icon('check') + '</span></label></td>'
+        + '<td class="row-actions">'
+        + '<button type="button" class="icon-btn sm" data-edit-tx="' + esc(t.id) + '" aria-label="Edit transaction from ' + esc(t.date) + '">' + icon('edit') + '</button>'
+        + '<button type="button" class="icon-btn sm" data-delete-tx="' + esc(t.id) + '" aria-label="Delete transaction from ' + esc(t.date) + '">' + icon('trash') + '</button>'
+        + '</td></tr>';
+    }
+    h += '</tbody></table></div>';
+    if (list.length > MAX_ROWS) {
+      h += '<p class="muted note">Showing the ' + MAX_ROWS + ' most recent of ' + list.length + ' matching transactions. Narrow the filters to see more.</p>';
+    }
+    main.innerHTML = h;
+    wireTransactions(main);
+  }
+
+  function wireTransactions(main) {
+    on(main, '#add-tx', 'click', () => openTxForm(null));
+
+    const bindFilter = (sel, key) => {
+      const el = main.querySelector(sel);
+      if (!el) return;
+      el.addEventListener('change', () => {
+        App.ui.txFilters[key] = el.value;
+        render();
+      });
+    };
+    bindFilter('#f-account', 'accountId');
+    bindFilter('#f-category', 'categoryId');
+    bindFilter('#f-period', 'period');
+    const search = main.querySelector('#f-text');
+    if (search) {
+      search.addEventListener('input', () => {
+        App.ui.txFilters.text = search.value;
+        App._refocus = '#f-text';
+        render();
+      });
+    }
+
+    on(main, '[data-clear]', 'change', (e, cb) => {
+      const t = App.model.transactions.find((x) => x.id === cb.getAttribute('data-clear'));
+      if (!t) return;
+      t.cleared = cb.checked;
+      save();
+    });
+
+    on(main, '[data-edit-tx]', 'click', (e, btn) => {
+      const t = App.model.transactions.find((x) => x.id === btn.getAttribute('data-edit-tx'));
+      if (t) openTxForm(t);
+    });
+
+    on(main, '[data-delete-tx]', 'click', (e, btn) => {
+      const id = btn.getAttribute('data-delete-tx');
+      const t = App.model.transactions.find((x) => x.id === id);
+      UI.confirmDialog({
+        title: 'Delete transaction',
+        message: 'Delete the ' + esc(t.date) + ' transaction <strong>' + esc(t.payee || 'unnamed') + '</strong> (' + fmt(t.outflowCents || t.inflowCents) + ')?',
+      }).then((ok) => {
+        if (!ok) return;
+        const res = LB.deleteTransaction(App.model, id);
+        if (!res.ok) toast(res.error, 'danger');
+        else { save(); render(); }
+      });
+    });
+  }
+
+  /** Add/edit dialog. `existing` is null for a new transaction. */
+  function openTxForm(existing) {
+    const m = App.model;
+    if (!m.accounts.length) { toast('Add an account first', 'danger'); return; }
+    const t = existing || {
+      date: LB.todayISO(),
+      accountId: m.accounts[0].id,
+      transferAccountId: null,
+      payee: '', categoryId: null, memo: '',
+      outflowCents: 0, inflowCents: 0, cleared: true,
+    };
+    const transfer = !!t.transferAccountId;
+
+    const body = '<form id="tx-form" class="stack">'
+      + '<div class="field-row">'
+      + '<div class="field"><label for="f-account">Account</label><select id="f-account" required>'
+      + accountOptions(t.accountId) + '</select></div>'
+      + '<div class="field" id="to-field"' + (transfer ? '' : ' hidden') + '><label for="f-to">To account</label><select id="f-to">'
+      + accountOptions(t.transferAccountId, t.accountId) + '</select></div>'
+      + '</div>'
+      + '<div class="field-row">'
+      + '<div class="field"><label for="f-date">Date</label><input id="f-date" type="date" value="' + esc(t.date) + '" required></div>'
+      + '<div class="field grow"><label for="f-payee">Payee</label><input id="f-payee" maxlength="200" value="' + esc(t.payee) + '" placeholder="Who did you pay?"></div>'
+      + '</div>'
+      + '<div class="field"><label for="f-cat">Category</label><select id="f-cat">'
+      + categoryOptions(t.categoryId, transfer) + '</select>'
+      + '<p class="field-hint">Choose “Transfer between accounts” to move money without budget impact.</p></div>'
+      + '<div class="field-row">'
+      + '<div class="field" id="out-field"><label for="f-out">Outflow</label><input id="f-out" inputmode="decimal" placeholder="0.00" value="' + (t.outflowCents ? LB.centsToInput(t.outflowCents) : '') + '"></div>'
+      + '<div class="field" id="in-field"' + (transfer ? ' hidden' : '') + '><label for="f-in">Inflow</label><input id="f-in" inputmode="decimal" placeholder="0.00" value="' + (t.inflowCents ? LB.centsToInput(t.inflowCents) : '') + '"></div>'
+      + '</div>'
+      + '<div class="field"><label for="f-memo">Memo <span class="muted">(optional)</span></label><input id="f-memo" maxlength="500" value="' + esc(t.memo) + '"></div>'
+      + '<div class="field check"><label><input id="f-cleared" type="checkbox"' + (t.cleared ? ' checked' : '') + '> Cleared</label></div>'
+      + '<p class="form-error" id="tx-error" hidden></p>'
+      + '<div class="form-actions">'
+      + '<button type="button" class="btn" data-cancel>Cancel</button>'
+      + '<button type="submit" class="btn btn-primary">' + (existing ? 'Save changes' : 'Add transaction') + '</button>'
+      + '</div></form>';
+
+    UI.openModal({
+      title: existing ? 'Edit transaction' : 'Add transaction',
+      body,
+      onMount(sheet) {
+        const form = sheet.querySelector('#tx-form');
+        const err = sheet.querySelector('#tx-error');
+        const showErr = (msg) => { err.textContent = msg; err.hidden = false; };
+
+        const catSel = sheet.querySelector('#f-cat');
+        const syncMode = () => {
+          const isTransfer = catSel.value === '__transfer__';
+          sheet.querySelector('#to-field').hidden = !isTransfer;
+          sheet.querySelector('#in-field').hidden = isTransfer;
+        };
+        catSel.addEventListener('change', syncMode);
+
+        sheet.querySelector('#f-account').addEventListener('change', (e) => {
+          // keep the "to" select free of the chosen source account
+          const to = sheet.querySelector('#f-to');
+          const keep = to.value;
+          to.innerHTML = accountOptions(keep, e.target.value);
+        });
+
+        on(sheet, '[data-cancel]', 'click', () => UI.closeModal());
+
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          err.hidden = true;
+          const isTransfer = catSel.value === '__transfer__';
+          const out = sheet.querySelector('#f-out').value.trim();
+          const inf = sheet.querySelector('#f-in').value.trim();
+          const outCents = out === '' ? 0 : LB.parseAmount(out);
+          const inCents = isTransfer ? 0 : (inf === '' ? 0 : LB.parseAmount(inf));
+          if (out !== '' && outCents == null) return showErr('Outflow is not a valid amount.');
+          if (inf !== '' && inCents == null) return showErr('Inflow is not a valid amount.');
+          if (isTransfer && outCents === 0) return showErr('Enter the transfer amount as an outflow.');
+          const txn = {
+            id: existing ? existing.id : undefined,
+            date: sheet.querySelector('#f-date').value,
+            accountId: sheet.querySelector('#f-account').value,
+            transferAccountId: isTransfer ? sheet.querySelector('#f-to').value || null : null,
+            payee: sheet.querySelector('#f-payee').value,
+            categoryId: isTransfer ? null : catSel.value || null,
+            memo: sheet.querySelector('#f-memo').value,
+            outflowCents: outCents == null ? 0 : outCents,
+            inflowCents: inCents == null ? 0 : inCents,
+            cleared: sheet.querySelector('#f-cleared').checked,
+          };
+          if (isTransfer && txn.transferAccountId === txn.accountId) return showErr('Transfer account must differ from the source account.');
+          const res = LB.upsertTransaction(App.model, txn);
+          if (!res.ok) return showErr(res.error);
+          save();
+          UI.closeModal();
+          toast(existing ? 'Transaction updated' : 'Transaction added');
+          App.ui.view = 'transactions';
+          App._focusMain = false;
+          render();
+        });
+      },
+    });
+  }
+  Views.openTxForm = openTxForm;
+
+  // "n" opens the transaction form from anywhere outside a form/modal.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'n' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('.overlay')) return;
+    const el = document.activeElement;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+    if (!App.model.accounts.length) return;
+    e.preventDefault();
+    openTxForm(null);
+  });
+
+  Views.register('transactions', renderTransactions);
+})();
+
+</script>
+<script>
+/*
+ * LibreBudget — Reports and Settings views, plus JSON/CSV import & export.
+ */
+'use strict';
+
+(function () {
+  const { App, esc, fmt, icon, on, save, toast, render } = UI;
+
+  // =============================================================== Reports
+
+  function compactMoney(cents) {
+    const d = Math.abs(cents) / 100;
+    const sign = cents < 0 ? '-' : '';
+    const sym = App.model.settings.currencySymbol || '';
+    if (d >= 1000000) return sign + sym + (d / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+    if (d >= 1000) return sign + sym + (d / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+    return sign + sym + d.toFixed(0);
+  }
+
+  function niceCeil(v) {
+    const pow = Math.pow(10, Math.floor(Math.log10(v)));
+    const n = v / pow;
+    const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+    return step * pow;
+  }
+
+  function sixMonths() {
+    const out = [];
+    for (let i = 5; i >= 0; i--) out.push(LB.shiftMonth(App.ui.month, -i));
+    return out;
+  }
+
+  function monthIncomeExpenses(mk) {
+    const calc = LB.computeMonth(App.model, mk);
+    let expenses = 0;
+    for (const g of calc.groups) if (!g.isIncome) expenses += -g.totalActivity;
+    return { month: mk, income: calc.income, expenses, unassigned: calc.unassigned };
+  }
+
+  function incomeExpenseChart(data) {
+    const W = 720, H = 280, padL = 64, padR = 12, padT = 16, padB = 34;
+    const innerW = W - padL - padR;
+    const innerH = H - padT - padB;
+    const max = Math.max(1, ...data.map((d) => Math.max(d.income, d.expenses)));
+    const top = niceCeil(max);
+    const groupW = innerW / data.length;
+    const barW = Math.min(46, groupW / 2 - 10);
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Income and expenses for the last six months" class="chart">'
+      + '<title>Income versus expenses, last six months</title>';
+
+    for (let i = 0; i <= 4; i++) {
+      const v = (top / 4) * i;
+      const y = padT + innerH - (v / top) * innerH;
+      svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" class="gridline"/>'
+        + '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end" class="axis-label">' + compactMoney(v) + '</text>';
+    }
+    data.forEach((d, i) => {
+      const cx = padL + groupW * i + groupW / 2;
+      const bars = [
+        { v: d.income, cls: 'bar-income', dx: -barW - 4 },
+        { v: d.expenses, cls: 'bar-expense', dx: 4 },
+      ];
+      for (const b of bars) {
+        if (b.v <= 0) continue;
+        const h = Math.max(2, (b.v / top) * innerH);
+        svg += '<rect x="' + (cx + b.dx) + '" y="' + (padT + innerH - h) + '" width="' + barW + '" height="' + h + '" rx="3" class="' + b.cls + '"/>';
+      }
+      svg += '<text x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle" class="axis-label">'
+        + LB.MONTH_NAMES[Number(d.month.slice(5, 7)) - 1].slice(0, 3) + '</text>';
+    });
+    svg += '</svg>';
+    return svg;
+  }
+
+  function renderReports(main) {
+    const months = sixMonths();
+    const data = months.map(monthIncomeExpenses);
+
+    let h = '<div class="view-head"><h1>Reports</h1>'
+      + '<div class="field"><label class="sr-only" for="report-month">Month</label>'
+      + '<input id="report-month" type="month" value="' + esc(App.ui.month) + '"></div></div>';
+
+    h += '<section class="report-block"><h2>Income vs expenses — last 6 months</h2>'
+      + incomeExpenseChart(data)
+      + '<div class="legend"><span><i class="swatch swatch-income"></i>Income</span>'
+      + '<span><i class="swatch swatch-expense"></i>Expenses (net)</span></div>'
+      + '<div class="table-wrap"><table class="report-table"><thead><tr>'
+      + '<th scope="col">Month</th><th scope="col" class="num">Income</th><th scope="col" class="num">Expenses</th><th scope="col" class="num">Net</th>'
+      + '</tr></thead><tbody>';
+    for (const d of data.slice().reverse()) {
+      const net = d.income - d.expenses;
+      h += '<tr><td>' + LB.monthLabel(d.month) + '</td>'
+        + '<td class="num inflow">' + fmt(d.income) + '</td>'
+        + '<td class="num">' + fmt(d.expenses) + '</td>'
+        + '<td class="num' + (net < 0 ? ' neg' : '') + '">' + fmt(net) + '</td></tr>';
+    }
+    h += '</tbody></table></div></section>';
+
+    // spending breakdown for the selected month
+    const calc = LB.computeMonth(App.model, App.ui.month);
+    const rows = [];
+    for (const g of calc.groups) {
+      if (g.isIncome) continue;
+      for (const c of g.categories) {
+        const spent = -c.activity; // net outflow, positive when money left
+        if (spent > 0) rows.push({ name: c.name, group: g.name, spent, available: c.available });
+      }
+    }
+    rows.sort((a, b) => b.spent - a.spent);
+    const top = rows.slice(0, 10);
+    const restSum = rows.slice(10).reduce((s, r) => s + r.spent, 0);
+    const maxV = Math.max(1, ...rows.map((r) => r.spent));
+
+    h += '<section class="report-block"><h2>Spending by category — ' + LB.monthLabel(App.ui.month) + '</h2>';
+    if (!top.length) {
+      h += '<p class="muted">No spending recorded in ' + LB.monthLabel(App.ui.month) + '.</p>';
+    } else {
+      h += '<div class="hbars">';
+      for (const r of top) {
+        const pct = Math.round((r.spent / maxV) * 100);
+        h += '<div class="hbar-row"><span class="hbar-label">' + esc(r.name) + '</span>'
+          + '<span class="hbar-track"><span class="hbar" style="width:' + pct + '%"></span></span>'
+          + '<span class="hbar-value">' + fmt(r.spent) + '</span></div>';
+      }
+      if (restSum > 0) {
+        const pct = Math.round((restSum / maxV) * 100);
+        h += '<div class="hbar-row"><span class="hbar-label">' + (rows.length - 10) + ' more categories</span>'
+          + '<span class="hbar-track"><span class="hbar hbar-other" style="width:' + pct + '%"></span></span>'
+          + '<span class="hbar-value">' + fmt(restSum) + '</span></div>';
+      }
+      h += '</div>';
+    }
+    h += '</section>';
+
+    main.innerHTML = h;
+    on(main, '#report-month', 'change', (e, input) => {
+      const mk = LB.monthKeyOf(input.value);
+      if (mk) { App.ui.month = mk; render(); }
+    });
+  }
+
+  // =============================================================== Settings
+
+  function renderSettings(main) {
+    const m = App.model;
+    const t = m.settings.theme || 'light';
+    let h = '<div class="view-head"><h1>Settings</h1></div>';
+
+    h += '<section class="settings-section"><h2>Appearance</h2>'
+      + '<fieldset class="theme-picker"><legend class="sr-only">Theme</legend>'
+      + ['light', 'dark', 'oled'].map((name) =>
+          '<label class="theme-option"><input type="radio" name="theme" value="' + name + '"' + (t === name ? ' checked' : '') + '>'
+          + '<span>' + (name === 'oled' ? 'OLED black' : name.charAt(0).toUpperCase() + name.slice(1)) + '</span></label>').join('')
+      + '</fieldset></section>';
+
+    h += '<section class="settings-section"><h2>Currency</h2><div class="field inline-field">'
+      + '<label for="currency-symbol">Symbol</label>'
+      + '<input id="currency-symbol" maxlength="4" size="4" value="' + esc(m.settings.currencySymbol || '') + '">'
+      + '<span class="field-hint">Shown before amounts, e.g. <strong>' + fmt(123456) + '</strong></span></div></section>';
+
+    h += '<section class="settings-section"><h2>Data</h2>'
+      + '<p class="muted">Everything lives in this browser only — nothing is ever sent anywhere. Export a JSON backup regularly; it is your only copy.</p>'
+      + '<div class="settings-actions">'
+      + '<button type="button" class="btn" id="export-json">' + icon('down', '') + 'Export backup (JSON)</button>'
+      + '<button type="button" class="btn" id="import-json-btn">' + icon('up', '') + 'Import backup (JSON)</button>'
+      + '<button type="button" class="btn" id="export-csv">' + icon('down', '') + 'Export transactions (CSV)</button>'
+      + '<button type="button" class="btn" id="import-csv-btn">' + icon('up', '') + 'Import transactions (CSV)</button>'
+      + '<button type="button" class="btn" id="load-sample">Load sample data</button>'
+      + '<button type="button" class="btn btn-danger" id="erase-all">' + icon('trash', '') + 'Erase all data</button>'
+      + '</div>'
+      + '<input type="file" id="import-json-file" accept=".json,application/json" hidden>'
+      + '<input type="file" id="import-csv-file" accept=".csv,text/csv" hidden>'
+      + '</section>';
+
+    h += '<section class="settings-section"><h2>About</h2>'
+      + '<p>LibreBudget ' + esc(LB.SCHEMA_VERSION >= 1 ? '1.0.0' : '') + ' — free and open-source envelope budgeting, MIT licensed. '
+      + 'Works fully offline from a single file: no account, no server, no network requests. '
+      + 'Data is stored in this browser’s localStorage under the key <code>' + esc(LB.STORAGE_KEY) + '</code>.</p>'
+      + '</section>';
+
+    main.innerHTML = h;
+    wireSettings(main);
+  }
+
+  function stamp() {
+    return LB.todayISO();
+  }
+
+  function wireSettings(main) {
+    on(main, 'input[name="theme"]', 'change', (e, radio) => {
+      UI.applyTheme(radio.value);
+      save();
+      render();
+    });
+
+    main.querySelector('#currency-symbol').addEventListener('change', (e) => {
+      App.model.settings.currencySymbol = e.target.value.slice(0, 4);
+      save();
+      render();
+    });
+
+    on(main, '#export-json', 'click', () => {
+      UI.download('librebudget-backup-' + stamp() + '.json', LB.serializeModel(App.model), 'application/json');
+    });
+    on(main, '#export-csv', 'click', () => {
+      UI.download('librebudget-transactions-' + stamp() + '.csv', LB.transactionsToCsv(App.model), 'text/csv');
+    });
+
+    const jsonFile = main.querySelector('#import-json-file');
+    const csvFile = main.querySelector('#import-csv-file');
+    on(main, '#import-json-btn', 'click', () => jsonFile.click());
+    on(main, '#import-csv-btn', 'click', () => csvFile.click());
+    jsonFile.addEventListener('change', () => { if (jsonFile.files[0]) importJsonFile(jsonFile.files[0]); jsonFile.value = ''; });
+    csvFile.addEventListener('change', () => { if (csvFile.files[0]) importCsvFile(csvFile.files[0]); csvFile.value = ''; });
+
+    on(main, '#load-sample', 'click', () => {
+      UI.confirmDialog({
+        title: 'Load sample data',
+        message: 'Replace everything with three months of demo data? Export a backup first if you need the current data.',
+        confirmLabel: 'Load sample data',
+        danger: false,
+      }).then((ok) => {
+        if (!ok) return;
+        App.model = LB.sampleModel(LB.todayISO());
+        save();
+        App.ui.month = LB.monthKeyOf(LB.todayISO());
+        render();
+        toast('Sample data loaded');
+      });
+    });
+
+    on(main, '#erase-all', 'click', () => {
+      UI.confirmDialog({
+        title: 'Erase all data',
+        message: 'Delete every account, category and transaction in this browser? This cannot be undone.',
+        confirmLabel: 'Erase everything',
+      }).then((ok) => {
+        if (!ok) return;
+        App.model = LB.emptyModel();
+        save();
+        render();
+        toast('All data erased');
+      });
+    });
+  }
+
+  // ----------------------------------------------------------- JSON import
+
+  function importJsonFile(file) {
+    file.text().then((text) => {
+      const res = LB.parseModelJson(text);
+      if (!res.ok) { toast(res.error, 'danger'); return; }
+      const nm = res.model;
+      UI.confirmDialog({
+        title: 'Import backup',
+        message: 'Replace the current data with <strong>' + nm.accounts.length + ' account(s)</strong>, '
+          + '<strong>' + nm.transactions.length + ' transaction(s)</strong> and '
+          + '<strong>' + Object.keys(nm.budgets).length + ' budgeted month(s)</strong> from “' + esc(file.name) + '”?',
+        confirmLabel: 'Replace data',
+        danger: false,
+      }).then((ok) => {
+        if (!ok) return;
+        App.model = nm;
+        save();
+        UI.applyTheme(nm.settings.theme || 'light');
+        render();
+        toast('Backup imported');
+      });
+    }, () => toast('Could not read the file', 'danger'));
+  }
+
+  // ----------------------------------------------------------- CSV import
+
+  function importCsvFile(file) {
+    file.text().then((text) => {
+      const parsed = LB.parseCsv(text);
+      if (parsed.rows.length < 2) {
+        toast('The file needs a header row and at least one data row', 'danger');
+        return;
+      }
+      const mapping = LB.detectCsvMapping(parsed.rows[0]);
+      if (!mapping) {
+        UI.openModal({
+          title: 'Unrecognized CSV columns',
+          body: '<p>LibreBudget looks for columns like <code>Date</code>, <code>Payee</code>/<code>Description</code> and '
+            + '<code>Amount</code> (or <code>Debit</code>/<code>Credit</code>), plus optional <code>Account</code>, <code>Category</code> and <code>Memo</code>.</p>'
+            + '<p>Columns found: <strong>' + esc(parsed.rows[0].join(', ')) + '</strong></p>',
+        });
+        return;
+      }
+      openCsvPreview(parsed, mapping, file.name, parsed.errors);
+    }, () => toast('Could not read the file', 'danger'));
+  }
+
+  function openCsvPreview(parsed, mapping, filename, parseWarnings) {
+    const m = App.model;
+    const defaultAccountId = m.accounts.length ? m.accounts[0].id : '';
+    const fieldNames = { date: 'Date', payee: 'Payee', outflow: 'Outflow', inflow: 'Inflow', amount: 'Amount', memo: 'Memo', category: 'Category', account: 'Account' };
+    const chips = Object.keys(mapping).map((k) => '<span class="tag">' + fieldNames[k] + ' → col ' + (mapping[k] + 1) + '</span>').join(' ');
+
+    // preview on a clone so nothing commits until the user confirms
+    const clone = JSON.parse(JSON.stringify(m));
+    const preview = LB.rowsToTransactions(clone, parsed.rows.slice(1), mapping, { defaultAccountId });
+
+    const errs = preview.errors;
+    const errList = errs.slice(0, 15).map((e2) => '<li>Line ' + e2.line + ': ' + esc(e2.message) + '</li>').join('');
+    const body = '<div class="csv-preview">'
+      + '<p class="muted">' + esc(filename) + ' — ' + parsed.rows.length + ' rows (1 header + ' + (parsed.rows.length - 1) + ' data)</p>'
+      + '<p class="chips">' + chips + '</p>'
+      + (parseWarnings.length ? '<p class="form-error">' + esc(parseWarnings[0]) + '</p>' : '')
+      + (m.accounts.length ? '<div class="field"><label for="csv-default-account">Account for rows without one</label>'
+          + '<select id="csv-default-account">' + m.accounts.map((a) => '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>').join('') + '</select></div>'
+        : '<p class="form-error">You have no accounts yet — rows with an Account column will create accounts automatically.</p>')
+      + '<div class="import-stats">'
+      + '<p><strong>' + preview.txns.length + '</strong> row(s) ready to import</p>'
+      + (preview.newAccounts.length ? '<p>New accounts: <strong>' + esc(preview.newAccounts.join(', ')) + '</strong></p>' : '')
+      + (preview.newCategories.length ? '<p>New categories (group “Imported”): <strong>' + esc(preview.newCategories.join(', ')) + '</strong></p>' : '')
+      + (errs.length ? '<p class="form-error">' + errs.length + ' row(s) will be skipped:</p><ul class="error-list">' + errList + (errs.length > 15 ? '<li>… and ' + (errs.length - 15) + ' more</li>' : '') + '</ul>' : '')
+      + '</div>'
+      + '<div class="form-actions"><button type="button" class="btn" data-cancel>Cancel</button>'
+      + '<button type="button" class="btn btn-primary" id="csv-confirm"' + (preview.txns.length ? '' : ' disabled') + '>Import ' + preview.txns.length + ' transactions</button></div>'
+      + '</div>';
+
+    UI.openModal({
+      title: 'Import CSV',
+      body,
+      wide: true,
+      onMount(sheet) {
+        on(sheet, '[data-cancel]', 'click', () => UI.closeModal());
+        on(sheet, '#csv-confirm', 'click', () => {
+          const defAccount = sheet.querySelector('#csv-default-account');
+          const opts = { defaultAccountId: defAccount ? defAccount.value : '' };
+          // re-run on the real model: same deterministic result, now committed
+          const applied = LB.rowsToTransactions(App.model, parsed.rows.slice(1), mapping, opts);
+          let count = 0;
+          for (const t of applied.txns) {
+            const res = LB.upsertTransaction(App.model, t);
+            if (res.ok) count += 1;
+          }
+          save();
+          UI.closeModal();
+          toast('Imported ' + count + ' transaction' + (count === 1 ? '' : 's') + (applied.errors.length ? ', skipped ' + applied.errors.length : ''));
+          App.ui.month = LB.monthKeyOf(LB.todayISO());
+          App.ui.view = 'transactions';
+          render();
+        });
+      },
+    });
+  }
+
+  Views.register('reports', renderReports);
+  Views.register('settings', renderSettings);
+})();
+
+</script>
+</body>
+</html>
