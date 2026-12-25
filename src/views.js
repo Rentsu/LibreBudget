@@ -21,17 +21,20 @@
     });
     const main = document.getElementById('main');
     const view = REGISTRY[App.ui.view] || REGISTRY.budget;
+    const active = document.activeElement;
+    const hadFocus = active && active !== main && main.contains(active);
+    const keep = App._refocus || (hadFocus ? UI.selectorFor(active) : null);
+    const caret = hadFocus && typeof active.selectionStart === 'number' ? active.selectionStart : null;
+    App._refocus = null;
     main.innerHTML = '';
     view(main);
     if (App._focusMain) { App._focusMain = false; main.focus(); }
-    if (App._refocus) {
-      const el = main.querySelector(App._refocus);
-      App._refocus = null;
+    if (keep) {
+      const el = main.querySelector(keep);
       if (el) {
         el.focus();
-        const len = el.value ? String(el.value).length : 0;
-        try { el.setSelectionRange(len, len); } catch (_) { /* non-text input */ }
-      }
+        if (caret !== null) { try { el.setSelectionRange(caret, caret); } catch (_) { /* non-text input */ } }
+      } else if (hadFocus) main.focus();
     }
   };
 
@@ -87,9 +90,9 @@
     if (!expenseGroups.length && !incomeGroups.length) {
       h += UI.emptyState('No categories yet', 'Create a category group, then add categories to it.', '');
     } else {
-      h += '<div class="table-wrap"><table class="budget-table"><thead><tr>'
-        + '<th scope="col">Category</th><th scope="col" class="num">Budgeted</th>'
-        + '<th scope="col" class="num">Activity</th><th scope="col" class="num">Available</th>'
+      h += '<div class="table-wrap" tabindex="0" role="region" aria-label="Budget table"><table class="budget-table" role="table"><thead role="rowgroup"><tr role="row">'
+        + '<th role="columnheader" scope="col">Category</th><th role="columnheader" scope="col" class="num">Budgeted</th>'
+        + '<th role="columnheader" scope="col" class="num">Activity</th><th role="columnheader" scope="col" class="num">Available</th>'
         + '</tr></thead>';
 
       for (const g of incomeGroups.concat(expenseGroups)) h += groupTableBody(g, calc);
@@ -106,32 +109,32 @@
 
   function groupTableBody(g, calc) {
     const isIncome = g.isIncome;
-    let h = '<tbody class="group-body" data-group="' + esc(g.id) + '">';
-    h += '<tr class="group-row"><th scope="rowgroup" class="group-cell"><span class="group-name">' + esc(g.name) + '</span>';
+    let h = '<tbody role="rowgroup" class="group-body" data-group="' + esc(g.id) + '">';
+    h += '<tr role="row" class="group-row"><th role="rowheader" scope="rowgroup" class="group-cell"><span class="group-name">' + esc(g.name) + '</span>';
     if (!isIncome) {
       h += '<button type="button" class="icon-btn sm" data-add-category="' + esc(g.id) + '" aria-label="Add category to ' + esc(g.name) + '">' + icon('plus') + '</button>'
         + '<button type="button" class="icon-btn sm" data-edit-group="' + esc(g.id) + '" aria-label="Rename group ' + esc(g.name) + '">' + icon('edit') + '</button>'
         + '<button type="button" class="icon-btn sm" data-delete-group="' + esc(g.id) + '" aria-label="Delete group ' + esc(g.name) + '">' + icon('trash') + '</button>';
     }
     h += '</th>'
-      + '<td class="num">' + (isIncome ? '<span class="muted">—</span>' : fmt(g.totalBudgeted)) + '</td>'
-      + '<td class="num">' + fmt(g.totalActivity) + '</td>'
-      + '<td class="num">' + (isIncome ? '<span class="muted">—</span>' : moneyCell(g.totalAvailable, false)) + '</td></tr>';
+      + '<td role="cell" data-label="Budgeted" class="num">' + (isIncome ? '<span class="muted">—</span>' : fmt(g.totalBudgeted)) + '</td>'
+      + '<td role="cell" data-label="Activity" class="num">' + fmt(g.totalActivity) + '</td>'
+      + '<td role="cell" data-label="Available" class="num">' + (isIncome ? '<span class="muted">—</span>' : moneyCell(g.totalAvailable, false)) + '</td></tr>';
 
     for (const c of g.categories) {
       const label = esc(c.name) + ', ' + LB.monthLabel(calc.month);
       if (isIncome) {
-        h += '<tr><td><span class="cat-name">' + esc(c.name) + '</span></td>'
-          + '<td class="num muted">—</td>'
-          + '<td class="num">' + fmt(c.activity) + '</td>'
-          + '<td class="num muted">—</td></tr>';
+        h += '<tr role="row"><td role="cell"><span class="cat-name">' + esc(c.name) + '</span></td>'
+          + '<td role="cell" data-label="Budgeted" class="num muted">—</td>'
+          + '<td role="cell" data-label="Activity" class="num">' + fmt(c.activity) + '</td>'
+          + '<td role="cell" data-label="Available" class="num muted">—</td></tr>';
       } else {
-        h += '<tr><td>'
+        h += '<tr role="row"><td role="cell">'
           + '<button type="button" class="cat-name" data-edit-category="' + esc(c.id) + '" aria-label="Edit category ' + esc(c.name) + '">' + esc(c.name) + '</button>'
           + '</td>'
-          + '<td class="num"><button type="button" class="budget-cell" data-budget-cell="' + esc(c.id) + '" data-value="' + c.budgeted + '" data-name="' + esc(c.name) + '" aria-label="Budgeted for ' + label + ': ' + fmt(c.budgeted) + '">' + fmt(c.budgeted) + '</button></td>'
-          + '<td class="num">' + fmt(c.activity) + '</td>'
-          + '<td class="num">' + moneyCell(c.available, true) + '</td></tr>';
+          + '<td role="cell" data-label="Budgeted" class="num"><button type="button" class="budget-cell" data-budget-cell="' + esc(c.id) + '" data-value="' + c.budgeted + '" data-name="' + esc(c.name) + '" aria-label="Budgeted for ' + label + ': ' + fmt(c.budgeted) + '">' + fmt(c.budgeted) + '</button></td>'
+          + '<td role="cell" data-label="Activity" class="num">' + fmt(c.activity) + '</td>'
+          + '<td role="cell" data-label="Available" class="num">' + moneyCell(c.available, true) + '</td></tr>';
       }
     }
     h += '</tbody>';
@@ -184,9 +187,10 @@
       if (!row) {
         row = document.createElement('tr');
         row.className = 'inline-row';
-        row.innerHTML = '<td colspan="4"><form class="inline-form">'
-          + '<label class="sr-only">Category name</label>'
-          + '<input maxlength="80" placeholder="New category name">'
+        row.setAttribute('role', 'row');
+        row.innerHTML = '<td role="cell" colspan="4"><form class="inline-form">'
+          + '<label class="sr-only" for="new-cat-' + esc(tbody.getAttribute('data-group')) + '">New category name</label>'
+          + '<input id="new-cat-' + esc(tbody.getAttribute('data-group')) + '" maxlength="80" placeholder="New category name">'
           + '<button type="submit" class="btn btn-primary">Add</button>'
           + '<button type="button" class="btn" data-cancel-inline>Cancel</button>'
           + '</form></td></tr>';
@@ -237,7 +241,20 @@
         if (!res.ok) { toast(res.error, 'danger'); return false; }
         save(); render();
         return true;
-      });
+      }, { label: 'Delete category', run: () => deleteCategory(id, hit.cat.name) });
+    });
+  }
+
+  function deleteCategory(id, name) {
+    UI.confirmDialog({
+      title: 'Delete category',
+      message: 'Delete the category <strong>' + esc(name) + '</strong> and its budgeted amounts? This cannot be undone.',
+      confirmLabel: 'Delete category',
+    }).then((ok) => {
+      if (!ok) return;
+      const res = LB.deleteCategory(App.model, id);
+      if (!res.ok) toast(res.error, 'danger');
+      else { save(); render(); toast('Category deleted'); }
     });
   }
 
@@ -252,38 +269,58 @@
     input.focus();
     input.select();
     let closed = false;
-    const finish = (commit) => {
+    const month = App.ui.month;
+    const error = document.createElement('p');
+    error.className = 'form-error';
+    error.id = 'cell-error';
+    error.setAttribute('role', 'alert');
+    const self = '[data-budget-cell="' + CSS.escape(catId) + '"]';
+    const finish = (commit, next) => {
       if (closed) return;
+      let v = null;
+      if (commit) {
+        v = LB.parseAmount(input.value);
+        if (v === null) {
+          input.setAttribute('aria-invalid', 'true');
+          input.setAttribute('aria-describedby', 'cell-error');
+          error.textContent = 'Enter a number, such as 25.00';
+          td.appendChild(error);
+          return;
+        }
+      }
       closed = true;
-      if (!commit) { render(); return; }
-      const v = LB.parseAmount(input.value);
-      if (v === null) { toast('Not a valid amount', 'danger'); render(); return; }
-      const res = LB.setBudget(App.model, App.ui.month, catId, v);
-      if (!res.ok) toast(res.error, 'danger');
-      save();
+      if (commit) {
+        const res = LB.setBudget(App.model, month, catId, v);
+        if (!res.ok) toast(res.error, 'danger');
+        save();
+      }
+      App._refocus = next || self;
       render();
     };
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); finish(true); }
       else if (e.key === 'Escape') finish(false);
     });
-    input.addEventListener('blur', () => finish(true));
+    input.addEventListener('blur', (e) => finish(true, UI.selectorFor(e.relatedTarget)));
   }
 
   /** Small single-field dialog; onSubmit returns true to close. */
-  function promptText(title, label, value, onSubmit) {
+  function promptText(title, label, value, onSubmit, remove) {
     UI.openModal({
       title,
       body: '<form id="prompt-form" class="stack"><div class="field">'
         + '<label for="prompt-input">' + esc(label) + '</label>'
         + '<input id="prompt-input" maxlength="80" value="' + esc(value) + '" required>'
         + '</div><p class="form-error" hidden></p>'
-        + '<div class="form-actions"><button type="button" class="btn" data-cancel>Cancel</button>'
+        + '<div class="form-actions">'
+        + (remove ? '<button type="button" class="btn btn-danger push-left" data-remove>' + esc(remove.label) + '</button>' : '')
+        + '<button type="button" class="btn" data-cancel>Cancel</button>'
         + '<button type="submit" class="btn btn-primary">Save</button></div></form>',
       onMount(sheet) {
         const form = sheet.querySelector('#prompt-form');
         const err = sheet.querySelector('.form-error');
         on(sheet, '[data-cancel]', 'click', () => UI.closeModal());
+        on(sheet, '[data-remove]', 'click', () => { UI.closeModal(); remove.run(); });
         form.addEventListener('submit', (e) => {
           e.preventDefault();
           const input = sheet.querySelector('#prompt-input');

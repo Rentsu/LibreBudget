@@ -18,6 +18,16 @@
 
   // ------------------------------------------------------------ rendering
 
+  /** A selector that finds the same control again after a re-render. */
+  function selectorFor(el) {
+    if (!el || !el.getAttribute) return null;
+    if (el.id) return '#' + CSS.escape(el.id);
+    const attr = Array.from(el.attributes).find((a) => a.name.startsWith('data-') && a.name !== 'data-value' && a.name !== 'data-name');
+    if (attr) return '[' + attr.name + '="' + CSS.escape(attr.value) + '"]';
+    if (el.name) return '[name="' + CSS.escape(el.name) + '"][value="' + CSS.escape(el.value) + '"]';
+    return null;
+  }
+
   function render() {
     Views.render();
   }
@@ -47,9 +57,14 @@
   const THEMES = ['light', 'dark', 'oled'];
   const THEME_LABEL = { light: 'light', dark: 'dark', 'oled': 'OLED black' };
 
-  function applyTheme(theme) {
-    if (THEMES.indexOf(theme) === -1) theme = 'light';
-    App.model.settings.theme = theme;
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const systemTheme = () => (darkQuery.matches ? 'dark' : 'light');
+
+  /** An empty or unknown preference follows the operating system. */
+  function applyTheme(preference) {
+    const chosen = THEMES.indexOf(preference) !== -1;
+    App.model.settings.theme = chosen ? preference : '';
+    const theme = chosen ? preference : systemTheme();
     document.documentElement.setAttribute('data-theme', theme);
     const btn = document.getElementById('theme-toggle');
     if (btn) {
@@ -60,7 +75,7 @@
   }
 
   function cycleTheme() {
-    const next = THEMES[(THEMES.indexOf(App.model.settings.theme) + 1) % THEMES.length];
+    const next = THEMES[(THEMES.indexOf(document.documentElement.getAttribute('data-theme')) + 1) % THEMES.length];
     applyTheme(next);
     save();
   }
@@ -153,19 +168,26 @@
   function openModal(opts) {
     closeModal();
     modal.lastFocus = document.activeElement;
+    modal.lastSelector = selectorFor(modal.lastFocus);
     const overlay = document.createElement('div');
     overlay.className = 'overlay';
     overlay.innerHTML =
       '<div class="sheet' + (opts.wide ? ' sheet-wide' : '') + '" role="dialog" aria-modal="true" aria-labelledby="dlg-title">'
-      +   '<header class="sheet-head"><h2 id="dlg-title">' + esc(opts.title) + '</h2>'
+      +   '<div class="sheet-head"><h2 id="dlg-title">' + esc(opts.title) + '</h2>'
       +     '<button type="button" class="icon-btn" data-close aria-label="Close dialog">' + icon('x') + '</button>'
-      +   '</header>'
+      +   '</div>'
       +   '<div class="sheet-body">' + opts.body + '</div>'
       + '</div>';
     document.body.appendChild(overlay);
     document.body.classList.add('no-scroll');
     modal.sheet = overlay.firstElementChild;
-    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closeModal(); });
+    let dirty = false;
+    overlay.addEventListener('input', () => { dirty = true; });
+    overlay.addEventListener('mousedown', (e) => {
+      if (e.target !== overlay) return;
+      e.preventDefault();
+      if (!dirty) closeModal();
+    });
     on(overlay, '[data-close]', 'click', () => closeModal());
     document.addEventListener('keydown', onModalKeydown);
     if (opts.onMount) opts.onMount(modal.sheet);
@@ -181,7 +203,9 @@
     document.removeEventListener('keydown', onModalKeydown);
     document.body.classList.remove('no-scroll');
     sheet.closest('.overlay').remove();
-    if (modal.lastFocus && document.contains(modal.lastFocus)) modal.lastFocus.focus();
+    const back = modal.lastFocus && document.contains(modal.lastFocus) ? modal.lastFocus
+      : (modal.lastSelector && document.querySelector(modal.lastSelector)) || document.getElementById('main');
+    if (back) back.focus();
   }
 
   /** Promise-based destructive-action confirmation. */
@@ -252,7 +276,8 @@
       }, 150);
     }
 
-    applyTheme(App.model.settings.theme || 'light');
+    applyTheme(App.model.settings.theme);
+    darkQuery.addEventListener('change', () => { if (!App.model.settings.theme) applyTheme(''); });
     wireChrome();
     render();
   }
@@ -269,7 +294,7 @@
   // exports ----------------------------------------------------------------
 
   window.UI = {
-    App, render, save, loadSaved, applyTheme, cycleTheme,
+    App, selectorFor, render, save, loadSaved, applyTheme, cycleTheme,
     esc, fmt, icon, on, toast, openModal, closeModal, confirmDialog,
     download, emptyState,
   };

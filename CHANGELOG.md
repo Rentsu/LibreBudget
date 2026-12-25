@@ -4,6 +4,22 @@ All notable changes to LibreBudget are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versioning follows [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Delete a category from its edit dialog.
+- "System" theme option, the default for new installs.
+- "No matching transactions" state with a Clear filters button.
+
+### Fixed
+
+- New transactions no longer default to a transfer.
+- Accessibility: unique form ids, focus kept across re-renders, clearer control
+  names, higher contrast, larger touch targets.
+- Phone and tablet layouts: no sideways page scroll, "Available" always visible.
+- Invalid budget input and part-filled dialogs are no longer discarded.
+
 ## [1.0.0] — 2026-12-24
 
 First release.

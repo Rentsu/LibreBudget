@@ -151,7 +151,7 @@ const LB = (() => {
   function emptyModel() {
     return {
       version: SCHEMA_VERSION,
-      settings: { theme: 'light', currencySymbol: '$' },
+      settings: { theme: '', currencySymbol: '$' },
       accounts: [],
       categoryGroups: [{
         id: uid(), name: 'Income', isIncome: true,
