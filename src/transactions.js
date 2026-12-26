@@ -19,7 +19,8 @@
       list = list.filter((t) => { const k = LB.monthKeyOf(t.date); return k >= start && k <= now; });
     }
     if (f.accountId) list = list.filter((t) => t.accountId === f.accountId || t.transferAccountId === f.accountId);
-    if (f.categoryId) list = list.filter((t) => t.categoryId === f.categoryId);
+    if (f.categoryId === '__transfer__') list = list.filter((t) => !!t.transferAccountId);
+    else if (f.categoryId) list = list.filter((t) => t.categoryId === f.categoryId);
     if (f.text) {
       const q = f.text.toLowerCase();
       list = list.filter((t) => {
@@ -35,9 +36,11 @@
     return list;
   }
 
-  function categoryOptions(selectedId, transferSelected) {
+  function categoryOptions(selectedId, transferSelected, requireChoice) {
     const m = App.model;
-    let h = '<option value="__transfer__"' + (transferSelected ? ' selected' : '') + '>— Transfer between accounts —</option>';
+    let h = requireChoice && !selectedId && !transferSelected
+      ? '<option value="" disabled selected>Choose a category</option>' : '';
+    h += '<option value="__transfer__"' + (transferSelected ? ' selected' : '') + '>' + (requireChoice ? '— Transfer between accounts —' : 'Transfers') + '</option>';
     for (const g of m.categoryGroups) {
       if (!g.categories.length) continue;
       h += '<optgroup label="' + esc(g.name) + '">';
@@ -73,12 +76,12 @@
       + '<div class="field"><label class="sr-only" for="f-account">Account</label><select id="f-account">'
       + '<option value="">All accounts</option>' + accountOptions(f.accountId) + '</select></div>'
       + '<div class="field"><label class="sr-only" for="f-category">Category</label><select id="f-category">'
-      + '<option value="">All categories</option>' + categoryOptions(f.categoryId, false) + '</select></div>'
+      + '<option value="">All categories</option>' + categoryOptions(f.categoryId === '__transfer__' ? null : f.categoryId, f.categoryId === '__transfer__') + '</select></div>'
       + '<div class="field"><label class="sr-only" for="f-period">Period</label><select id="f-period">'
       + '<option value="all"' + (f.period === 'all' ? ' selected' : '') + '>All time</option>'
-      + '<option value="this"' + (f.period === 'this' ? ' selected' : '') + '>This month</option>'
-      + '<option value="prev"' + (f.period === 'prev' ? ' selected' : '') + '>Last month</option>'
-      + '<option value="3m"' + (f.period === '3m' ? ' selected' : '') + '>Last 3 months</option>'
+      + '<option value="this"' + (f.period === 'this' ? ' selected' : '') + '>' + LB.monthLabel(App.ui.month) + '</option>'
+      + '<option value="prev"' + (f.period === 'prev' ? ' selected' : '') + '>' + LB.monthLabel(LB.shiftMonth(App.ui.month, -1)) + '</option>'
+      + '<option value="3m"' + (f.period === '3m' ? ' selected' : '') + '>3 months to ' + LB.monthLabel(App.ui.month) + '</option>'
       + '</select></div></div>';
 
     if (!m.accounts.length) {
@@ -94,7 +97,15 @@
       return;
     }
 
-    h += '<div class="table-wrap"><table class="tx-table"><thead><tr>'
+    if (!list.length) {
+      h += UI.emptyState('No matching transactions', 'Nothing matches the current search and filters.',
+        '<button type="button" class="btn" id="clear-filters">Clear filters</button>');
+      main.innerHTML = h;
+      wireTransactions(main);
+      return;
+    }
+
+    h += '<div class="table-wrap" tabindex="0" role="region" aria-label="Transactions table"><table class="tx-table"><thead><tr>'
       + '<th scope="col">Date</th><th scope="col">Account</th><th scope="col">Payee</th>'
       + '<th scope="col">Category</th><th scope="col" class="memo-col">Memo</th>'
       + '<th scope="col" class="num">Outflow</th><th scope="col" class="num">Inflow</th>'
@@ -104,6 +115,7 @@
       const acc = LB.findAccount(m, t.accountId);
       const isTransfer = !!t.transferAccountId;
       const cat = t.categoryId && LB.findCategory(m, t.categoryId);
+      const name = esc((t.payee || (cat ? cat.cat.name : 'transfer')) + ', ' + t.date + ', ' + fmt(t.outflowCents || t.inflowCents));
       h += '<tr>'
         + '<td class="nowrap">' + esc(t.date) + '</td>'
         + '<td>' + esc(acc ? acc.name : '?') + '</td>'
@@ -112,10 +124,10 @@
         + '<td class="memo-col">' + esc(t.memo) + '</td>'
         + '<td class="num">' + (t.outflowCents ? fmt(t.outflowCents) : '') + '</td>'
         + '<td class="num inflow">' + (t.inflowCents ? fmt(t.inflowCents) : '') + '</td>'
-        + '<td><label class="clear-label"><input type="checkbox" data-clear="' + esc(t.id) + '"' + (t.cleared ? ' checked' : '') + ' aria-label="Cleared on ' + esc(t.date) + '"><span aria-hidden="true">' + icon('check') + '</span></label></td>'
+        + '<td><label class="clear-label"><input type="checkbox" data-clear="' + esc(t.id) + '"' + (t.cleared ? ' checked' : '') + ' aria-label="Cleared: ' + name + '"></label></td>'
         + '<td class="row-actions">'
-        + '<button type="button" class="icon-btn sm" data-edit-tx="' + esc(t.id) + '" aria-label="Edit transaction from ' + esc(t.date) + '">' + icon('edit') + '</button>'
-        + '<button type="button" class="icon-btn sm" data-delete-tx="' + esc(t.id) + '" aria-label="Delete transaction from ' + esc(t.date) + '">' + icon('trash') + '</button>'
+        + '<button type="button" class="icon-btn sm" data-edit-tx="' + esc(t.id) + '" aria-label="Edit ' + name + '">' + icon('edit') + '</button>'
+        + '<button type="button" class="icon-btn sm" data-delete-tx="' + esc(t.id) + '" aria-label="Delete ' + name + '">' + icon('trash') + '</button>'
         + '</td></tr>';
     }
     h += '</tbody></table></div>';
@@ -128,6 +140,11 @@
 
   function wireTransactions(main) {
     on(main, '#add-tx', 'click', () => openTxForm(null));
+    on(main, '#clear-filters', 'click', () => {
+      App.ui.txFilters = { text: '', accountId: '', categoryId: '', period: 'all' };
+      App._refocus = '#f-text';
+      render();
+    });
 
     const bindFilter = (sel, key) => {
       const el = main.querySelector(sel);
@@ -144,7 +161,6 @@
     if (search) {
       search.addEventListener('input', () => {
         App.ui.txFilters.text = search.value;
-        App._refocus = '#f-text';
         render();
       });
     }
@@ -191,24 +207,24 @@
 
     const body = '<form id="tx-form" class="stack">'
       + '<div class="field-row">'
-      + '<div class="field"><label for="f-account">Account</label><select id="f-account" required>'
+      + '<div class="field"><label for="tx-account">Account</label><select id="tx-account" required>'
       + accountOptions(t.accountId) + '</select></div>'
-      + '<div class="field" id="to-field"' + (transfer ? '' : ' hidden') + '><label for="f-to">To account</label><select id="f-to">'
+      + '<div class="field" id="to-field"' + (transfer ? '' : ' hidden') + '><label for="tx-to">To account</label><select id="tx-to">'
       + accountOptions(t.transferAccountId, t.accountId) + '</select></div>'
       + '</div>'
       + '<div class="field-row">'
-      + '<div class="field"><label for="f-date">Date</label><input id="f-date" type="date" value="' + esc(t.date) + '" required></div>'
-      + '<div class="field grow"><label for="f-payee">Payee</label><input id="f-payee" maxlength="200" value="' + esc(t.payee) + '" placeholder="Who did you pay?"></div>'
+      + '<div class="field"><label for="tx-date">Date</label><input id="tx-date" type="date" value="' + esc(t.date) + '" required></div>'
+      + '<div class="field grow"><label for="tx-payee">Payee</label><input id="tx-payee" maxlength="200" value="' + esc(t.payee) + '" placeholder="Who did you pay?"></div>'
       + '</div>'
-      + '<div class="field"><label for="f-cat">Category</label><select id="f-cat">'
-      + categoryOptions(t.categoryId, transfer) + '</select>'
+      + '<div class="field"><label for="tx-cat">Category</label><select id="tx-cat">'
+      + categoryOptions(t.categoryId, transfer, true) + '</select>'
       + '<p class="field-hint">Choose “Transfer between accounts” to move money without budget impact.</p></div>'
       + '<div class="field-row">'
-      + '<div class="field" id="out-field"><label for="f-out">Outflow</label><input id="f-out" inputmode="decimal" placeholder="0.00" value="' + (t.outflowCents ? LB.centsToInput(t.outflowCents) : '') + '"></div>'
-      + '<div class="field" id="in-field"' + (transfer ? ' hidden' : '') + '><label for="f-in">Inflow</label><input id="f-in" inputmode="decimal" placeholder="0.00" value="' + (t.inflowCents ? LB.centsToInput(t.inflowCents) : '') + '"></div>'
+      + '<div class="field" id="out-field"><label for="tx-out">Outflow</label><input id="tx-out" inputmode="decimal" placeholder="0.00" value="' + (t.outflowCents ? LB.centsToInput(t.outflowCents) : '') + '"></div>'
+      + '<div class="field" id="in-field"' + (transfer ? ' hidden' : '') + '><label for="tx-in">Inflow</label><input id="tx-in" inputmode="decimal" placeholder="0.00" value="' + (t.inflowCents ? LB.centsToInput(t.inflowCents) : '') + '"></div>'
       + '</div>'
-      + '<div class="field"><label for="f-memo">Memo <span class="muted">(optional)</span></label><input id="f-memo" maxlength="500" value="' + esc(t.memo) + '"></div>'
-      + '<div class="field check"><label><input id="f-cleared" type="checkbox"' + (t.cleared ? ' checked' : '') + '> Cleared</label></div>'
+      + '<div class="field"><label for="tx-memo">Memo <span class="muted">(optional)</span></label><input id="tx-memo" maxlength="500" value="' + esc(t.memo) + '"></div>'
+      + '<div class="field check"><label><input id="tx-cleared" type="checkbox"' + (t.cleared ? ' checked' : '') + '> Cleared</label></div>'
       + '<p class="form-error" id="tx-error" hidden></p>'
       + '<div class="form-actions">'
       + '<button type="button" class="btn" data-cancel>Cancel</button>'
@@ -223,17 +239,18 @@
         const err = sheet.querySelector('#tx-error');
         const showErr = (msg) => { err.textContent = msg; err.hidden = false; };
 
-        const catSel = sheet.querySelector('#f-cat');
+        const catSel = sheet.querySelector('#tx-cat');
         const syncMode = () => {
           const isTransfer = catSel.value === '__transfer__';
           sheet.querySelector('#to-field').hidden = !isTransfer;
           sheet.querySelector('#in-field').hidden = isTransfer;
         };
         catSel.addEventListener('change', syncMode);
+        syncMode();
 
-        sheet.querySelector('#f-account').addEventListener('change', (e) => {
+        sheet.querySelector('#tx-account').addEventListener('change', (e) => {
           // keep the "to" select free of the chosen source account
-          const to = sheet.querySelector('#f-to');
+          const to = sheet.querySelector('#tx-to');
           const keep = to.value;
           to.innerHTML = accountOptions(keep, e.target.value);
         });
@@ -244,24 +261,26 @@
           e.preventDefault();
           err.hidden = true;
           const isTransfer = catSel.value === '__transfer__';
-          const out = sheet.querySelector('#f-out').value.trim();
-          const inf = sheet.querySelector('#f-in').value.trim();
+          const out = sheet.querySelector('#tx-out').value.trim();
+          const inf = sheet.querySelector('#tx-in').value.trim();
           const outCents = out === '' ? 0 : LB.parseAmount(out);
           const inCents = isTransfer ? 0 : (inf === '' ? 0 : LB.parseAmount(inf));
           if (out !== '' && outCents == null) return showErr('Outflow is not a valid amount.');
           if (inf !== '' && inCents == null) return showErr('Inflow is not a valid amount.');
           if (isTransfer && outCents === 0) return showErr('Enter the transfer amount as an outflow.');
+          if (!catSel.value) return showErr('Choose a category.');
+          if (isTransfer && !sheet.querySelector('#tx-to').value) return showErr('Add a second account before making a transfer.');
           const txn = {
             id: existing ? existing.id : undefined,
-            date: sheet.querySelector('#f-date').value,
-            accountId: sheet.querySelector('#f-account').value,
-            transferAccountId: isTransfer ? sheet.querySelector('#f-to').value || null : null,
-            payee: sheet.querySelector('#f-payee').value,
+            date: sheet.querySelector('#tx-date').value,
+            accountId: sheet.querySelector('#tx-account').value,
+            transferAccountId: isTransfer ? sheet.querySelector('#tx-to').value || null : null,
+            payee: sheet.querySelector('#tx-payee').value,
             categoryId: isTransfer ? null : catSel.value || null,
-            memo: sheet.querySelector('#f-memo').value,
+            memo: sheet.querySelector('#tx-memo').value,
             outflowCents: outCents == null ? 0 : outCents,
             inflowCents: inCents == null ? 0 : inCents,
-            cleared: sheet.querySelector('#f-cleared').checked,
+            cleared: sheet.querySelector('#tx-cleared').checked,
           };
           if (isTransfer && txn.transferAccountId === txn.accountId) return showErr('Transfer account must differ from the source account.');
           const res = LB.upsertTransaction(App.model, txn);

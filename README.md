@@ -39,7 +39,8 @@ needs nothing but a browser).
 - **CSV import/export** — import bank-export CSVs with automatic column
   detection and a preview step; export everything back out.
 - **JSON backups** — one-click export/import of your full data.
-- **Three themes** — light, dark, and true OLED black.
+- **Three themes** — light, dark, and true OLED black; follows your system
+  setting until you choose.
 - **Offline & private** — zero network requests, verifiable in the source;
   data lives in your browser's localStorage under `librebudget.data.v1`.
 

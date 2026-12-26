@@ -19,17 +19,18 @@
   --text: #1c1e21;
   --muted: #5d646d;
   --border: #dddedb;
-  --border-strong: #b8bcb8;
+  --border-strong: #80857f;
   --accent: #0b7a4b;
   --accent-contrast: #ffffff;
   --accent-soft: #e2f1e9;
   --danger: #b3261e;
   --danger-soft: #fbeae9;
+  --danger-contrast: #ffffff;
   --warn: #8a5b00;
   --expense-bar: #c25746;
   --shadow: 0 10px 30px rgba(20, 24, 20, 0.14);
-  --radius: 8px;
-  --radius-sm: 6px;
+  --radius: 4px;
+  --radius-sm: 4px;
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -41,12 +42,13 @@
   --text: #e7e9ec;
   --muted: #9aa2ab;
   --border: #31363e;
-  --border-strong: #4a505a;
+  --border-strong: #6f7783;
   --accent: #3ecf8e;
   --accent-contrast: #08120d;
   --accent-soft: #1e3429;
   --danger: #ff7a6e;
   --danger-soft: #392422;
+  --danger-contrast: #2a0806;
   --warn: #e0a83c;
   --expense-bar: #d97b6c;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
@@ -60,12 +62,13 @@
   --text: #e7e9ec;
   --muted: #8b939c;
   --border: #23262a;
-  --border-strong: #3a3e44;
+  --border-strong: #666c75;
   --accent: #3ecf8e;
   --accent-contrast: #000000;
   --accent-soft: #0f1e16;
   --danger: #ff7a6e;
   --danger-soft: #200f0d;
+  --danger-contrast: #2a0806;
   --warn: #e0a83c;
   --expense-bar: #d97b6c;
   --shadow: none;
@@ -129,7 +132,7 @@ a { color: var(--accent); }
 }
 .skip-link:focus { left: 0; }
 
-:is(button, input, select, textarea, a):focus-visible {
+:is(button, input, select, textarea, a, .table-wrap):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -172,7 +175,7 @@ a { color: var(--accent); }
   font-weight: 500;
   padding: 8px 14px;
   min-height: 38px;
-  border-radius: 999px;
+  border-radius: var(--radius);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
@@ -224,7 +227,7 @@ a { color: var(--accent); }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
 .btn-primary:hover { background: var(--accent); filter: brightness(1.08); }
 
-.btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn-danger { background: var(--danger); border-color: var(--danger); color: var(--danger-contrast); }
 .btn-danger:hover { background: var(--danger); filter: brightness(1.08); }
 
 .btn-small { min-height: 32px; padding: 4px 11px; font-size: 13px; }
@@ -249,11 +252,6 @@ a { color: var(--accent); }
 
 .icon { width: 20px; height: 20px; flex: none; }
 .icon-btn.sm .icon { width: 16px; height: 16px; }
-
-@media (pointer: coarse) {
-  .btn, .icon-btn { min-height: 44px; }
-  .icon-btn.sm { min-width: 40px; min-height: 40px; }
-}
 
 /* --------------------------------------------------------------- inputs */
 
@@ -325,6 +323,7 @@ select { cursor: pointer; }
 /* --------------------------------------------------------------- tables */
 
 .table-wrap {
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -423,15 +422,11 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
   cursor: pointer;
 }
 
-.clear-label .icon { width: 16px; height: 16px; color: var(--border-strong); }
-
-.clear-label input:checked + .icon { color: var(--accent); }
-
 .tag {
   display: inline-block;
   background: var(--surface-2);
   color: var(--muted);
-  border-radius: 999px;
+  border-radius: var(--radius);
   font-size: 11px;
   font-weight: 600;
   padding: 1px 8px;
@@ -552,7 +547,7 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
 
 .legend span { display: inline-flex; align-items: center; }
 
-.swatch { width: 12px; height: 12px; border-radius: 3px; margin-right: 7px; display: inline-block; }
+.swatch { width: 12px; height: 12px; border-radius: var(--radius); margin-right: 7px; display: inline-block; }
 .swatch-income { background: var(--accent); }
 .swatch-expense { background: var(--expense-bar); }
 
@@ -573,11 +568,11 @@ tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
 .hbar-track {
   height: 14px;
   background: var(--surface-2);
-  border-radius: 999px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 
-.hbar { display: block; height: 100%; background: var(--expense-bar); border-radius: 999px; }
+.hbar { display: block; height: 100%; background: var(--expense-bar); border-radius: var(--radius); }
 .hbar-other { background: var(--muted); }
 
 .hbar-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -690,12 +685,13 @@ body.no-scroll { overflow: hidden; }
   left: 50%;
   bottom: 26px;
   transform: translateX(-50%);
+  width: max-content;
   z-index: 70;
   max-width: min(92vw, 480px);
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--border-strong);
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: 10px 18px;
   font-size: 14px;
   box-shadow: var(--shadow);
@@ -708,6 +704,40 @@ body.no-scroll { overflow: hidden; }
 @media (max-width: 700px) {
   .topbar { padding: 10px 14px; }
 
+  #main { padding-inline: 14px; }
+
+  h1 { font-size: 1.25rem; }
+
+  .memo-col { display: none; }
+
+  .hbar-row { grid-template-columns: minmax(90px, 120px) 1fr auto; gap: 8px; }
+
+  .overlay { align-items: flex-end; padding: 0; }
+
+  .sheet {
+    max-width: none;
+    border-radius: var(--radius) var(--radius) 0 0;
+    max-height: 92vh;
+    max-height: 92dvh;
+  }
+
+}
+
+/* ---------------------------------------------------- layout additions */
+
+#theme-toggle { margin-left: auto; }
+
+.month-nav { display: flex; align-items: center; gap: 6px; }
+
+.tx-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.tx-filters > .field { flex: 1 1 150px; }
+.tx-filters > .grow { flex: 3 1 240px; }
+
+.push-left { margin-right: auto; }
+
+.noscript { padding: 20px; text-align: center; }
+
+@media (max-width: 860px) {
   .tabs {
     position: fixed;
     left: 0; right: 0; bottom: 0;
@@ -729,24 +759,53 @@ body.no-scroll { overflow: hidden; }
 
   .tabs .icon { width: 20px; height: 20px; }
 
-  #main { padding: 16px 14px 100px; }
-
-  h1 { font-size: 1.25rem; }
-
-  .memo-col { display: none; }
-
-  .hbar-row { grid-template-columns: minmax(90px, 120px) 1fr auto; gap: 8px; }
-
-  .overlay { align-items: flex-end; padding: 0; }
-
-  .sheet {
-    max-width: none;
-    border-radius: 16px 16px 0 0;
-    max-height: 92vh;
-    max-height: 92dvh;
-  }
+  #main { padding-bottom: 100px; }
 
   .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 700px) {
+  .budget-table { min-width: 0; }
+  .budget-table, .budget-table tbody, .budget-table td[colspan] { display: block; }
+  .budget-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .budget-table tr { display: grid; grid-template-columns: 1fr 1fr; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .budget-table :is(th, td) { display: block; min-width: 0; border: 0; padding: 2px 10px; }
+  .budget-table .group-row { background: var(--surface-2); }
+  .budget-table .group-cell { white-space: normal; }
+  .budget-table tr > :first-child { grid-row: 1; grid-column: 1; align-self: center; }
+  .budget-table tr > [data-label="Available"] { grid-row: 1; grid-column: 2; align-self: center; font-weight: 600; }
+  .budget-table tr > [data-label="Budgeted"] { grid-row: 2; grid-column: 1; text-align: left; }
+  .budget-table tr > [data-label="Activity"] { grid-row: 2; grid-column: 2; }
+  .budget-table [data-label]::before { content: attr(data-label) " "; font-size: 12px; font-weight: 400; color: var(--muted); }
+  .budget-table .budget-cell, .budget-table .cell-input { width: auto; }
+  .budget-table .inline-row { display: block; }
+
+  .budget-table td[data-label] { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .budget-table td[data-label="Budgeted"] { justify-content: flex-start; }
+  .budget-table .budget-cell { padding-inline: 2px; }
+  .budget-table .group-row > :first-child { grid-column: 1 / -1; }
+  .budget-table .group-row > [data-label="Available"] { grid-row: 2; }
+  .budget-table .group-row > [data-label="Budgeted"] { grid-row: 2; }
+  .budget-table .group-row > [data-label="Activity"] { grid-row: 3; grid-column: 2; }
+
+  .report-table { min-width: 0; font-size: 13px; }
+  .report-table :is(th, td) { padding-inline: 6px; }
+
+  .axis-label { font-size: 23px; }
+}
+
+@media (max-width: 360px) {
+  .budget-table { font-size: 13px; }
+  .budget-table :is(th, td) { padding-inline: 6px; }
+  .budget-table td[data-label] { gap: 3px; }
+  .budget-table [data-label]::before { font-size: 11px; }
+}
+
+@media (pointer: coarse) {
+  .btn, .icon-btn, .icon-btn.sm, .tabs button, input, select, .budget-cell, .cell-input, .clear-label { min-height: 44px; }
+  .icon-btn, .icon-btn.sm, .clear-label { min-width: 44px; }
+  input[type="checkbox"], input[type="radio"] { min-height: 0; }
+  .cat-name, .account-name { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -785,6 +844,7 @@ body.no-scroll { overflow: hidden; }
   </nav>
   <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch theme"></button>
 </header>
+<noscript><p class="noscript">LibreBudget needs JavaScript. Turn it on to use your budget.</p></noscript>
 <main id="main" tabindex="-1"></main>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <script>
@@ -941,7 +1001,7 @@ const LB = (() => {
   function emptyModel() {
     return {
       version: SCHEMA_VERSION,
-      settings: { theme: 'light', currencySymbol: '$' },
+      settings: { theme: '', currencySymbol: '$' },
       accounts: [],
       categoryGroups: [{
         id: uid(), name: 'Income', isIncome: true,
@@ -1707,6 +1767,16 @@ if (typeof window === 'object') window.LB = LB;
 
   // ------------------------------------------------------------ rendering
 
+  /** A selector that finds the same control again after a re-render. */
+  function selectorFor(el) {
+    if (!el || !el.getAttribute) return null;
+    if (el.id) return '#' + CSS.escape(el.id);
+    const attr = Array.from(el.attributes).find((a) => a.name.startsWith('data-') && a.name !== 'data-value' && a.name !== 'data-name');
+    if (attr) return '[' + attr.name + '="' + CSS.escape(attr.value) + '"]';
+    if (el.name) return '[name="' + CSS.escape(el.name) + '"][value="' + CSS.escape(el.value) + '"]';
+    return null;
+  }
+
   function render() {
     Views.render();
   }
@@ -1736,9 +1806,14 @@ if (typeof window === 'object') window.LB = LB;
   const THEMES = ['light', 'dark', 'oled'];
   const THEME_LABEL = { light: 'light', dark: 'dark', 'oled': 'OLED black' };
 
-  function applyTheme(theme) {
-    if (THEMES.indexOf(theme) === -1) theme = 'light';
-    App.model.settings.theme = theme;
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const systemTheme = () => (darkQuery.matches ? 'dark' : 'light');
+
+  /** An empty or unknown preference follows the operating system. */
+  function applyTheme(preference) {
+    const chosen = THEMES.indexOf(preference) !== -1;
+    App.model.settings.theme = chosen ? preference : '';
+    const theme = chosen ? preference : systemTheme();
     document.documentElement.setAttribute('data-theme', theme);
     const btn = document.getElementById('theme-toggle');
     if (btn) {
@@ -1749,7 +1824,7 @@ if (typeof window === 'object') window.LB = LB;
   }
 
   function cycleTheme() {
-    const next = THEMES[(THEMES.indexOf(App.model.settings.theme) + 1) % THEMES.length];
+    const next = THEMES[(THEMES.indexOf(document.documentElement.getAttribute('data-theme')) + 1) % THEMES.length];
     applyTheme(next);
     save();
   }
@@ -1842,19 +1917,26 @@ if (typeof window === 'object') window.LB = LB;
   function openModal(opts) {
     closeModal();
     modal.lastFocus = document.activeElement;
+    modal.lastSelector = selectorFor(modal.lastFocus);
     const overlay = document.createElement('div');
     overlay.className = 'overlay';
     overlay.innerHTML =
       '<div class="sheet' + (opts.wide ? ' sheet-wide' : '') + '" role="dialog" aria-modal="true" aria-labelledby="dlg-title">'
-      +   '<header class="sheet-head"><h2 id="dlg-title">' + esc(opts.title) + '</h2>'
+      +   '<div class="sheet-head"><h2 id="dlg-title">' + esc(opts.title) + '</h2>'
       +     '<button type="button" class="icon-btn" data-close aria-label="Close dialog">' + icon('x') + '</button>'
-      +   '</header>'
+      +   '</div>'
       +   '<div class="sheet-body">' + opts.body + '</div>'
       + '</div>';
     document.body.appendChild(overlay);
     document.body.classList.add('no-scroll');
     modal.sheet = overlay.firstElementChild;
-    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) closeModal(); });
+    let dirty = false;
+    overlay.addEventListener('input', () => { dirty = true; });
+    overlay.addEventListener('mousedown', (e) => {
+      if (e.target !== overlay) return;
+      e.preventDefault();
+      if (!dirty) closeModal();
+    });
     on(overlay, '[data-close]', 'click', () => closeModal());
     document.addEventListener('keydown', onModalKeydown);
     if (opts.onMount) opts.onMount(modal.sheet);
@@ -1870,7 +1952,9 @@ if (typeof window === 'object') window.LB = LB;
     document.removeEventListener('keydown', onModalKeydown);
     document.body.classList.remove('no-scroll');
     sheet.closest('.overlay').remove();
-    if (modal.lastFocus && document.contains(modal.lastFocus)) modal.lastFocus.focus();
+    const back = modal.lastFocus && document.contains(modal.lastFocus) ? modal.lastFocus
+      : (modal.lastSelector && document.querySelector(modal.lastSelector)) || document.getElementById('main');
+    if (back) back.focus();
   }
 
   /** Promise-based destructive-action confirmation. */
@@ -1941,7 +2025,8 @@ if (typeof window === 'object') window.LB = LB;
       }, 150);
     }
 
-    applyTheme(App.model.settings.theme || 'light');
+    applyTheme(App.model.settings.theme);
+    darkQuery.addEventListener('change', () => { if (!App.model.settings.theme) applyTheme(''); });
     wireChrome();
     render();
   }
@@ -1958,7 +2043,7 @@ if (typeof window === 'object') window.LB = LB;
   // exports ----------------------------------------------------------------
 
   window.UI = {
-    App, render, save, loadSaved, applyTheme, cycleTheme,
+    App, selectorFor, render, save, loadSaved, applyTheme, cycleTheme,
     esc, fmt, icon, on, toast, openModal, closeModal, confirmDialog,
     download, emptyState,
   };
@@ -1993,17 +2078,20 @@ if (typeof window === 'object') window.LB = LB;
     });
     const main = document.getElementById('main');
     const view = REGISTRY[App.ui.view] || REGISTRY.budget;
+    const active = document.activeElement;
+    const hadFocus = active && active !== main && main.contains(active);
+    const keep = App._refocus || (hadFocus ? UI.selectorFor(active) : null);
+    const caret = hadFocus && typeof active.selectionStart === 'number' ? active.selectionStart : null;
+    App._refocus = null;
     main.innerHTML = '';
     view(main);
     if (App._focusMain) { App._focusMain = false; main.focus(); }
-    if (App._refocus) {
-      const el = main.querySelector(App._refocus);
-      App._refocus = null;
+    if (keep) {
+      const el = main.querySelector(keep);
       if (el) {
         el.focus();
-        const len = el.value ? String(el.value).length : 0;
-        try { el.setSelectionRange(len, len); } catch (_) { /* non-text input */ }
-      }
+        if (caret !== null) { try { el.setSelectionRange(caret, caret); } catch (_) { /* non-text input */ } }
+      } else if (hadFocus) main.focus();
     }
   };
 
@@ -2059,9 +2147,9 @@ if (typeof window === 'object') window.LB = LB;
     if (!expenseGroups.length && !incomeGroups.length) {
       h += UI.emptyState('No categories yet', 'Create a category group, then add categories to it.', '');
     } else {
-      h += '<div class="table-wrap"><table class="budget-table"><thead><tr>'
-        + '<th scope="col">Category</th><th scope="col" class="num">Budgeted</th>'
-        + '<th scope="col" class="num">Activity</th><th scope="col" class="num">Available</th>'
+      h += '<div class="table-wrap" tabindex="0" role="region" aria-label="Budget table"><table class="budget-table" role="table"><thead role="rowgroup"><tr role="row">'
+        + '<th role="columnheader" scope="col">Category</th><th role="columnheader" scope="col" class="num">Budgeted</th>'
+        + '<th role="columnheader" scope="col" class="num">Activity</th><th role="columnheader" scope="col" class="num">Available</th>'
         + '</tr></thead>';
 
       for (const g of incomeGroups.concat(expenseGroups)) h += groupTableBody(g, calc);
@@ -2078,32 +2166,32 @@ if (typeof window === 'object') window.LB = LB;
 
   function groupTableBody(g, calc) {
     const isIncome = g.isIncome;
-    let h = '<tbody class="group-body" data-group="' + esc(g.id) + '">';
-    h += '<tr class="group-row"><th scope="rowgroup" class="group-cell"><span class="group-name">' + esc(g.name) + '</span>';
+    let h = '<tbody role="rowgroup" class="group-body" data-group="' + esc(g.id) + '">';
+    h += '<tr role="row" class="group-row"><th role="rowheader" scope="rowgroup" class="group-cell"><span class="group-name">' + esc(g.name) + '</span>';
     if (!isIncome) {
       h += '<button type="button" class="icon-btn sm" data-add-category="' + esc(g.id) + '" aria-label="Add category to ' + esc(g.name) + '">' + icon('plus') + '</button>'
         + '<button type="button" class="icon-btn sm" data-edit-group="' + esc(g.id) + '" aria-label="Rename group ' + esc(g.name) + '">' + icon('edit') + '</button>'
         + '<button type="button" class="icon-btn sm" data-delete-group="' + esc(g.id) + '" aria-label="Delete group ' + esc(g.name) + '">' + icon('trash') + '</button>';
     }
     h += '</th>'
-      + '<td class="num">' + (isIncome ? '<span class="muted">—</span>' : fmt(g.totalBudgeted)) + '</td>'
-      + '<td class="num">' + fmt(g.totalActivity) + '</td>'
-      + '<td class="num">' + (isIncome ? '<span class="muted">—</span>' : moneyCell(g.totalAvailable, false)) + '</td></tr>';
+      + '<td role="cell" data-label="Budgeted" class="num">' + (isIncome ? '<span class="muted">—</span>' : fmt(g.totalBudgeted)) + '</td>'
+      + '<td role="cell" data-label="Activity" class="num">' + fmt(g.totalActivity) + '</td>'
+      + '<td role="cell" data-label="Available" class="num">' + (isIncome ? '<span class="muted">—</span>' : moneyCell(g.totalAvailable, false)) + '</td></tr>';
 
     for (const c of g.categories) {
       const label = esc(c.name) + ', ' + LB.monthLabel(calc.month);
       if (isIncome) {
-        h += '<tr><td><span class="cat-name">' + esc(c.name) + '</span></td>'
-          + '<td class="num muted">—</td>'
-          + '<td class="num">' + fmt(c.activity) + '</td>'
-          + '<td class="num muted">—</td></tr>';
+        h += '<tr role="row"><td role="cell"><span class="cat-name">' + esc(c.name) + '</span></td>'
+          + '<td role="cell" data-label="Budgeted" class="num muted">—</td>'
+          + '<td role="cell" data-label="Activity" class="num">' + fmt(c.activity) + '</td>'
+          + '<td role="cell" data-label="Available" class="num muted">—</td></tr>';
       } else {
-        h += '<tr><td>'
+        h += '<tr role="row"><td role="cell">'
           + '<button type="button" class="cat-name" data-edit-category="' + esc(c.id) + '" aria-label="Edit category ' + esc(c.name) + '">' + esc(c.name) + '</button>'
           + '</td>'
-          + '<td class="num"><button type="button" class="budget-cell" data-budget-cell="' + esc(c.id) + '" data-value="' + c.budgeted + '" data-name="' + esc(c.name) + '" aria-label="Budgeted for ' + label + ': ' + fmt(c.budgeted) + '">' + fmt(c.budgeted) + '</button></td>'
-          + '<td class="num">' + fmt(c.activity) + '</td>'
-          + '<td class="num">' + moneyCell(c.available, true) + '</td></tr>';
+          + '<td role="cell" data-label="Budgeted" class="num"><button type="button" class="budget-cell" data-budget-cell="' + esc(c.id) + '" data-value="' + c.budgeted + '" data-name="' + esc(c.name) + '" aria-label="Budgeted for ' + label + ': ' + fmt(c.budgeted) + '">' + fmt(c.budgeted) + '</button></td>'
+          + '<td role="cell" data-label="Activity" class="num">' + fmt(c.activity) + '</td>'
+          + '<td role="cell" data-label="Available" class="num">' + moneyCell(c.available, true) + '</td></tr>';
       }
     }
     h += '</tbody>';
@@ -2156,9 +2244,10 @@ if (typeof window === 'object') window.LB = LB;
       if (!row) {
         row = document.createElement('tr');
         row.className = 'inline-row';
-        row.innerHTML = '<td colspan="4"><form class="inline-form">'
-          + '<label class="sr-only">Category name</label>'
-          + '<input maxlength="80" placeholder="New category name">'
+        row.setAttribute('role', 'row');
+        row.innerHTML = '<td role="cell" colspan="4"><form class="inline-form">'
+          + '<label class="sr-only" for="new-cat-' + esc(tbody.getAttribute('data-group')) + '">New category name</label>'
+          + '<input id="new-cat-' + esc(tbody.getAttribute('data-group')) + '" maxlength="80" placeholder="New category name">'
           + '<button type="submit" class="btn btn-primary">Add</button>'
           + '<button type="button" class="btn" data-cancel-inline>Cancel</button>'
           + '</form></td></tr>';
@@ -2209,7 +2298,20 @@ if (typeof window === 'object') window.LB = LB;
         if (!res.ok) { toast(res.error, 'danger'); return false; }
         save(); render();
         return true;
-      });
+      }, { label: 'Delete category', run: () => deleteCategory(id, hit.cat.name) });
+    });
+  }
+
+  function deleteCategory(id, name) {
+    UI.confirmDialog({
+      title: 'Delete category',
+      message: 'Delete the category <strong>' + esc(name) + '</strong> and its budgeted amounts? This cannot be undone.',
+      confirmLabel: 'Delete category',
+    }).then((ok) => {
+      if (!ok) return;
+      const res = LB.deleteCategory(App.model, id);
+      if (!res.ok) toast(res.error, 'danger');
+      else { save(); render(); toast('Category deleted'); }
     });
   }
 
@@ -2224,38 +2326,58 @@ if (typeof window === 'object') window.LB = LB;
     input.focus();
     input.select();
     let closed = false;
-    const finish = (commit) => {
+    const month = App.ui.month;
+    const error = document.createElement('p');
+    error.className = 'form-error';
+    error.id = 'cell-error';
+    error.setAttribute('role', 'alert');
+    const self = '[data-budget-cell="' + CSS.escape(catId) + '"]';
+    const finish = (commit, next) => {
       if (closed) return;
+      let v = null;
+      if (commit) {
+        v = LB.parseAmount(input.value);
+        if (v === null) {
+          input.setAttribute('aria-invalid', 'true');
+          input.setAttribute('aria-describedby', 'cell-error');
+          error.textContent = 'Enter a number, such as 25.00';
+          td.appendChild(error);
+          return;
+        }
+      }
       closed = true;
-      if (!commit) { render(); return; }
-      const v = LB.parseAmount(input.value);
-      if (v === null) { toast('Not a valid amount', 'danger'); render(); return; }
-      const res = LB.setBudget(App.model, App.ui.month, catId, v);
-      if (!res.ok) toast(res.error, 'danger');
-      save();
+      if (commit) {
+        const res = LB.setBudget(App.model, month, catId, v);
+        if (!res.ok) toast(res.error, 'danger');
+        save();
+      }
+      App._refocus = next || self;
       render();
     };
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); finish(true); }
       else if (e.key === 'Escape') finish(false);
     });
-    input.addEventListener('blur', () => finish(true));
+    input.addEventListener('blur', (e) => finish(true, UI.selectorFor(e.relatedTarget)));
   }
 
   /** Small single-field dialog; onSubmit returns true to close. */
-  function promptText(title, label, value, onSubmit) {
+  function promptText(title, label, value, onSubmit, remove) {
     UI.openModal({
       title,
       body: '<form id="prompt-form" class="stack"><div class="field">'
         + '<label for="prompt-input">' + esc(label) + '</label>'
         + '<input id="prompt-input" maxlength="80" value="' + esc(value) + '" required>'
         + '</div><p class="form-error" hidden></p>'
-        + '<div class="form-actions"><button type="button" class="btn" data-cancel>Cancel</button>'
+        + '<div class="form-actions">'
+        + (remove ? '<button type="button" class="btn btn-danger push-left" data-remove>' + esc(remove.label) + '</button>' : '')
+        + '<button type="button" class="btn" data-cancel>Cancel</button>'
         + '<button type="submit" class="btn btn-primary">Save</button></div></form>',
       onMount(sheet) {
         const form = sheet.querySelector('#prompt-form');
         const err = sheet.querySelector('.form-error');
         on(sheet, '[data-cancel]', 'click', () => UI.closeModal());
+        on(sheet, '[data-remove]', 'click', () => { UI.closeModal(); remove.run(); });
         form.addEventListener('submit', (e) => {
           e.preventDefault();
           const input = sheet.querySelector('#prompt-input');
@@ -2366,7 +2488,8 @@ if (typeof window === 'object') window.LB = LB;
       list = list.filter((t) => { const k = LB.monthKeyOf(t.date); return k >= start && k <= now; });
     }
     if (f.accountId) list = list.filter((t) => t.accountId === f.accountId || t.transferAccountId === f.accountId);
-    if (f.categoryId) list = list.filter((t) => t.categoryId === f.categoryId);
+    if (f.categoryId === '__transfer__') list = list.filter((t) => !!t.transferAccountId);
+    else if (f.categoryId) list = list.filter((t) => t.categoryId === f.categoryId);
     if (f.text) {
       const q = f.text.toLowerCase();
       list = list.filter((t) => {
@@ -2382,9 +2505,11 @@ if (typeof window === 'object') window.LB = LB;
     return list;
   }
 
-  function categoryOptions(selectedId, transferSelected) {
+  function categoryOptions(selectedId, transferSelected, requireChoice) {
     const m = App.model;
-    let h = '<option value="__transfer__"' + (transferSelected ? ' selected' : '') + '>— Transfer between accounts —</option>';
+    let h = requireChoice && !selectedId && !transferSelected
+      ? '<option value="" disabled selected>Choose a category</option>' : '';
+    h += '<option value="__transfer__"' + (transferSelected ? ' selected' : '') + '>' + (requireChoice ? '— Transfer between accounts —' : 'Transfers') + '</option>';
     for (const g of m.categoryGroups) {
       if (!g.categories.length) continue;
       h += '<optgroup label="' + esc(g.name) + '">';
@@ -2420,12 +2545,12 @@ if (typeof window === 'object') window.LB = LB;
       + '<div class="field"><label class="sr-only" for="f-account">Account</label><select id="f-account">'
       + '<option value="">All accounts</option>' + accountOptions(f.accountId) + '</select></div>'
       + '<div class="field"><label class="sr-only" for="f-category">Category</label><select id="f-category">'
-      + '<option value="">All categories</option>' + categoryOptions(f.categoryId, false) + '</select></div>'
+      + '<option value="">All categories</option>' + categoryOptions(f.categoryId === '__transfer__' ? null : f.categoryId, f.categoryId === '__transfer__') + '</select></div>'
       + '<div class="field"><label class="sr-only" for="f-period">Period</label><select id="f-period">'
       + '<option value="all"' + (f.period === 'all' ? ' selected' : '') + '>All time</option>'
-      + '<option value="this"' + (f.period === 'this' ? ' selected' : '') + '>This month</option>'
-      + '<option value="prev"' + (f.period === 'prev' ? ' selected' : '') + '>Last month</option>'
-      + '<option value="3m"' + (f.period === '3m' ? ' selected' : '') + '>Last 3 months</option>'
+      + '<option value="this"' + (f.period === 'this' ? ' selected' : '') + '>' + LB.monthLabel(App.ui.month) + '</option>'
+      + '<option value="prev"' + (f.period === 'prev' ? ' selected' : '') + '>' + LB.monthLabel(LB.shiftMonth(App.ui.month, -1)) + '</option>'
+      + '<option value="3m"' + (f.period === '3m' ? ' selected' : '') + '>3 months to ' + LB.monthLabel(App.ui.month) + '</option>'
       + '</select></div></div>';
 
     if (!m.accounts.length) {
@@ -2441,7 +2566,15 @@ if (typeof window === 'object') window.LB = LB;
       return;
     }
 
-    h += '<div class="table-wrap"><table class="tx-table"><thead><tr>'
+    if (!list.length) {
+      h += UI.emptyState('No matching transactions', 'Nothing matches the current search and filters.',
+        '<button type="button" class="btn" id="clear-filters">Clear filters</button>');
+      main.innerHTML = h;
+      wireTransactions(main);
+      return;
+    }
+
+    h += '<div class="table-wrap" tabindex="0" role="region" aria-label="Transactions table"><table class="tx-table"><thead><tr>'
       + '<th scope="col">Date</th><th scope="col">Account</th><th scope="col">Payee</th>'
       + '<th scope="col">Category</th><th scope="col" class="memo-col">Memo</th>'
       + '<th scope="col" class="num">Outflow</th><th scope="col" class="num">Inflow</th>'
@@ -2451,6 +2584,7 @@ if (typeof window === 'object') window.LB = LB;
       const acc = LB.findAccount(m, t.accountId);
       const isTransfer = !!t.transferAccountId;
       const cat = t.categoryId && LB.findCategory(m, t.categoryId);
+      const name = esc((t.payee || (cat ? cat.cat.name : 'transfer')) + ', ' + t.date + ', ' + fmt(t.outflowCents || t.inflowCents));
       h += '<tr>'
         + '<td class="nowrap">' + esc(t.date) + '</td>'
         + '<td>' + esc(acc ? acc.name : '?') + '</td>'
@@ -2459,10 +2593,10 @@ if (typeof window === 'object') window.LB = LB;
         + '<td class="memo-col">' + esc(t.memo) + '</td>'
         + '<td class="num">' + (t.outflowCents ? fmt(t.outflowCents) : '') + '</td>'
         + '<td class="num inflow">' + (t.inflowCents ? fmt(t.inflowCents) : '') + '</td>'
-        + '<td><label class="clear-label"><input type="checkbox" data-clear="' + esc(t.id) + '"' + (t.cleared ? ' checked' : '') + ' aria-label="Cleared on ' + esc(t.date) + '"><span aria-hidden="true">' + icon('check') + '</span></label></td>'
+        + '<td><label class="clear-label"><input type="checkbox" data-clear="' + esc(t.id) + '"' + (t.cleared ? ' checked' : '') + ' aria-label="Cleared: ' + name + '"></label></td>'
         + '<td class="row-actions">'
-        + '<button type="button" class="icon-btn sm" data-edit-tx="' + esc(t.id) + '" aria-label="Edit transaction from ' + esc(t.date) + '">' + icon('edit') + '</button>'
-        + '<button type="button" class="icon-btn sm" data-delete-tx="' + esc(t.id) + '" aria-label="Delete transaction from ' + esc(t.date) + '">' + icon('trash') + '</button>'
+        + '<button type="button" class="icon-btn sm" data-edit-tx="' + esc(t.id) + '" aria-label="Edit ' + name + '">' + icon('edit') + '</button>'
+        + '<button type="button" class="icon-btn sm" data-delete-tx="' + esc(t.id) + '" aria-label="Delete ' + name + '">' + icon('trash') + '</button>'
         + '</td></tr>';
     }
     h += '</tbody></table></div>';
@@ -2475,6 +2609,11 @@ if (typeof window === 'object') window.LB = LB;
 
   function wireTransactions(main) {
     on(main, '#add-tx', 'click', () => openTxForm(null));
+    on(main, '#clear-filters', 'click', () => {
+      App.ui.txFilters = { text: '', accountId: '', categoryId: '', period: 'all' };
+      App._refocus = '#f-text';
+      render();
+    });
 
     const bindFilter = (sel, key) => {
       const el = main.querySelector(sel);
@@ -2491,7 +2630,6 @@ if (typeof window === 'object') window.LB = LB;
     if (search) {
       search.addEventListener('input', () => {
         App.ui.txFilters.text = search.value;
-        App._refocus = '#f-text';
         render();
       });
     }
@@ -2538,24 +2676,24 @@ if (typeof window === 'object') window.LB = LB;
 
     const body = '<form id="tx-form" class="stack">'
       + '<div class="field-row">'
-      + '<div class="field"><label for="f-account">Account</label><select id="f-account" required>'
+      + '<div class="field"><label for="tx-account">Account</label><select id="tx-account" required>'
       + accountOptions(t.accountId) + '</select></div>'
-      + '<div class="field" id="to-field"' + (transfer ? '' : ' hidden') + '><label for="f-to">To account</label><select id="f-to">'
+      + '<div class="field" id="to-field"' + (transfer ? '' : ' hidden') + '><label for="tx-to">To account</label><select id="tx-to">'
       + accountOptions(t.transferAccountId, t.accountId) + '</select></div>'
       + '</div>'
       + '<div class="field-row">'
-      + '<div class="field"><label for="f-date">Date</label><input id="f-date" type="date" value="' + esc(t.date) + '" required></div>'
-      + '<div class="field grow"><label for="f-payee">Payee</label><input id="f-payee" maxlength="200" value="' + esc(t.payee) + '" placeholder="Who did you pay?"></div>'
+      + '<div class="field"><label for="tx-date">Date</label><input id="tx-date" type="date" value="' + esc(t.date) + '" required></div>'
+      + '<div class="field grow"><label for="tx-payee">Payee</label><input id="tx-payee" maxlength="200" value="' + esc(t.payee) + '" placeholder="Who did you pay?"></div>'
       + '</div>'
-      + '<div class="field"><label for="f-cat">Category</label><select id="f-cat">'
-      + categoryOptions(t.categoryId, transfer) + '</select>'
+      + '<div class="field"><label for="tx-cat">Category</label><select id="tx-cat">'
+      + categoryOptions(t.categoryId, transfer, true) + '</select>'
       + '<p class="field-hint">Choose “Transfer between accounts” to move money without budget impact.</p></div>'
       + '<div class="field-row">'
-      + '<div class="field" id="out-field"><label for="f-out">Outflow</label><input id="f-out" inputmode="decimal" placeholder="0.00" value="' + (t.outflowCents ? LB.centsToInput(t.outflowCents) : '') + '"></div>'
-      + '<div class="field" id="in-field"' + (transfer ? ' hidden' : '') + '><label for="f-in">Inflow</label><input id="f-in" inputmode="decimal" placeholder="0.00" value="' + (t.inflowCents ? LB.centsToInput(t.inflowCents) : '') + '"></div>'
+      + '<div class="field" id="out-field"><label for="tx-out">Outflow</label><input id="tx-out" inputmode="decimal" placeholder="0.00" value="' + (t.outflowCents ? LB.centsToInput(t.outflowCents) : '') + '"></div>'
+      + '<div class="field" id="in-field"' + (transfer ? ' hidden' : '') + '><label for="tx-in">Inflow</label><input id="tx-in" inputmode="decimal" placeholder="0.00" value="' + (t.inflowCents ? LB.centsToInput(t.inflowCents) : '') + '"></div>'
       + '</div>'
-      + '<div class="field"><label for="f-memo">Memo <span class="muted">(optional)</span></label><input id="f-memo" maxlength="500" value="' + esc(t.memo) + '"></div>'
-      + '<div class="field check"><label><input id="f-cleared" type="checkbox"' + (t.cleared ? ' checked' : '') + '> Cleared</label></div>'
+      + '<div class="field"><label for="tx-memo">Memo <span class="muted">(optional)</span></label><input id="tx-memo" maxlength="500" value="' + esc(t.memo) + '"></div>'
+      + '<div class="field check"><label><input id="tx-cleared" type="checkbox"' + (t.cleared ? ' checked' : '') + '> Cleared</label></div>'
       + '<p class="form-error" id="tx-error" hidden></p>'
       + '<div class="form-actions">'
       + '<button type="button" class="btn" data-cancel>Cancel</button>'
@@ -2570,17 +2708,18 @@ if (typeof window === 'object') window.LB = LB;
         const err = sheet.querySelector('#tx-error');
         const showErr = (msg) => { err.textContent = msg; err.hidden = false; };
 
-        const catSel = sheet.querySelector('#f-cat');
+        const catSel = sheet.querySelector('#tx-cat');
         const syncMode = () => {
           const isTransfer = catSel.value === '__transfer__';
           sheet.querySelector('#to-field').hidden = !isTransfer;
           sheet.querySelector('#in-field').hidden = isTransfer;
         };
         catSel.addEventListener('change', syncMode);
+        syncMode();
 
-        sheet.querySelector('#f-account').addEventListener('change', (e) => {
+        sheet.querySelector('#tx-account').addEventListener('change', (e) => {
           // keep the "to" select free of the chosen source account
-          const to = sheet.querySelector('#f-to');
+          const to = sheet.querySelector('#tx-to');
           const keep = to.value;
           to.innerHTML = accountOptions(keep, e.target.value);
         });
@@ -2591,24 +2730,26 @@ if (typeof window === 'object') window.LB = LB;
           e.preventDefault();
           err.hidden = true;
           const isTransfer = catSel.value === '__transfer__';
-          const out = sheet.querySelector('#f-out').value.trim();
-          const inf = sheet.querySelector('#f-in').value.trim();
+          const out = sheet.querySelector('#tx-out').value.trim();
+          const inf = sheet.querySelector('#tx-in').value.trim();
           const outCents = out === '' ? 0 : LB.parseAmount(out);
           const inCents = isTransfer ? 0 : (inf === '' ? 0 : LB.parseAmount(inf));
           if (out !== '' && outCents == null) return showErr('Outflow is not a valid amount.');
           if (inf !== '' && inCents == null) return showErr('Inflow is not a valid amount.');
           if (isTransfer && outCents === 0) return showErr('Enter the transfer amount as an outflow.');
+          if (!catSel.value) return showErr('Choose a category.');
+          if (isTransfer && !sheet.querySelector('#tx-to').value) return showErr('Add a second account before making a transfer.');
           const txn = {
             id: existing ? existing.id : undefined,
-            date: sheet.querySelector('#f-date').value,
-            accountId: sheet.querySelector('#f-account').value,
-            transferAccountId: isTransfer ? sheet.querySelector('#f-to').value || null : null,
-            payee: sheet.querySelector('#f-payee').value,
+            date: sheet.querySelector('#tx-date').value,
+            accountId: sheet.querySelector('#tx-account').value,
+            transferAccountId: isTransfer ? sheet.querySelector('#tx-to').value || null : null,
+            payee: sheet.querySelector('#tx-payee').value,
             categoryId: isTransfer ? null : catSel.value || null,
-            memo: sheet.querySelector('#f-memo').value,
+            memo: sheet.querySelector('#tx-memo').value,
             outflowCents: outCents == null ? 0 : outCents,
             inflowCents: inCents == null ? 0 : inCents,
-            cleared: sheet.querySelector('#f-cleared').checked,
+            cleared: sheet.querySelector('#tx-cleared').checked,
           };
           if (isTransfer && txn.transferAccountId === txn.accountId) return showErr('Transfer account must differ from the source account.');
           const res = LB.upsertTransaction(App.model, txn);
@@ -2727,7 +2868,7 @@ if (typeof window === 'object') window.LB = LB;
       + incomeExpenseChart(data)
       + '<div class="legend"><span><i class="swatch swatch-income"></i>Income</span>'
       + '<span><i class="swatch swatch-expense"></i>Expenses (net)</span></div>'
-      + '<div class="table-wrap"><table class="report-table"><thead><tr>'
+      + '<div class="table-wrap" tabindex="0" role="region" aria-label="Monthly totals"><table class="report-table"><thead><tr>'
       + '<th scope="col">Month</th><th scope="col" class="num">Income</th><th scope="col" class="num">Expenses</th><th scope="col" class="num">Net</th>'
       + '</tr></thead><tbody>';
     for (const d of data.slice().reverse()) {
@@ -2786,14 +2927,14 @@ if (typeof window === 'object') window.LB = LB;
 
   function renderSettings(main) {
     const m = App.model;
-    const t = m.settings.theme || 'light';
+    const t = m.settings.theme || '';
     let h = '<div class="view-head"><h1>Settings</h1></div>';
 
     h += '<section class="settings-section"><h2>Appearance</h2>'
       + '<fieldset class="theme-picker"><legend class="sr-only">Theme</legend>'
-      + ['light', 'dark', 'oled'].map((name) =>
+      + ['', 'light', 'dark', 'oled'].map((name) =>
           '<label class="theme-option"><input type="radio" name="theme" value="' + name + '"' + (t === name ? ' checked' : '') + '>'
-          + '<span>' + (name === 'oled' ? 'OLED black' : name.charAt(0).toUpperCase() + name.slice(1)) + '</span></label>').join('')
+          + '<span>' + (!name ? 'System' : name === 'oled' ? 'OLED black' : name.charAt(0).toUpperCase() + name.slice(1)) + '</span></label>').join('')
       + '</fieldset></section>';
 
     h += '<section class="settings-section"><h2>Currency</h2><div class="field inline-field">'
@@ -2864,7 +3005,9 @@ if (typeof window === 'object') window.LB = LB;
         danger: false,
       }).then((ok) => {
         if (!ok) return;
+        const theme = App.model.settings.theme;
         App.model = LB.sampleModel(LB.todayISO());
+        App.model.settings.theme = theme;
         save();
         App.ui.month = LB.monthKeyOf(LB.todayISO());
         render();
@@ -2879,7 +3022,9 @@ if (typeof window === 'object') window.LB = LB;
         confirmLabel: 'Erase everything',
       }).then((ok) => {
         if (!ok) return;
+        const theme = App.model.settings.theme;
         App.model = LB.emptyModel();
+        App.model.settings.theme = theme;
         save();
         render();
         toast('All data erased');
@@ -2905,7 +3050,7 @@ if (typeof window === 'object') window.LB = LB;
         if (!ok) return;
         App.model = nm;
         save();
-        UI.applyTheme(nm.settings.theme || 'light');
+        UI.applyTheme(nm.settings.theme);
         render();
         toast('Backup imported');
       });

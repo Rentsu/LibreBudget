@@ -84,7 +84,7 @@
       + incomeExpenseChart(data)
       + '<div class="legend"><span><i class="swatch swatch-income"></i>Income</span>'
       + '<span><i class="swatch swatch-expense"></i>Expenses (net)</span></div>'
-      + '<div class="table-wrap"><table class="report-table"><thead><tr>'
+      + '<div class="table-wrap" tabindex="0" role="region" aria-label="Monthly totals"><table class="report-table"><thead><tr>'
       + '<th scope="col">Month</th><th scope="col" class="num">Income</th><th scope="col" class="num">Expenses</th><th scope="col" class="num">Net</th>'
       + '</tr></thead><tbody>';
     for (const d of data.slice().reverse()) {
@@ -143,14 +143,14 @@
 
   function renderSettings(main) {
     const m = App.model;
-    const t = m.settings.theme || 'light';
+    const t = m.settings.theme || '';
     let h = '<div class="view-head"><h1>Settings</h1></div>';
 
     h += '<section class="settings-section"><h2>Appearance</h2>'
       + '<fieldset class="theme-picker"><legend class="sr-only">Theme</legend>'
-      + ['light', 'dark', 'oled'].map((name) =>
+      + ['', 'light', 'dark', 'oled'].map((name) =>
           '<label class="theme-option"><input type="radio" name="theme" value="' + name + '"' + (t === name ? ' checked' : '') + '>'
-          + '<span>' + (name === 'oled' ? 'OLED black' : name.charAt(0).toUpperCase() + name.slice(1)) + '</span></label>').join('')
+          + '<span>' + (!name ? 'System' : name === 'oled' ? 'OLED black' : name.charAt(0).toUpperCase() + name.slice(1)) + '</span></label>').join('')
       + '</fieldset></section>';
 
     h += '<section class="settings-section"><h2>Currency</h2><div class="field inline-field">'
@@ -221,7 +221,9 @@
         danger: false,
       }).then((ok) => {
         if (!ok) return;
+        const theme = App.model.settings.theme;
         App.model = LB.sampleModel(LB.todayISO());
+        App.model.settings.theme = theme;
         save();
         App.ui.month = LB.monthKeyOf(LB.todayISO());
         render();
@@ -236,7 +238,9 @@
         confirmLabel: 'Erase everything',
       }).then((ok) => {
         if (!ok) return;
+        const theme = App.model.settings.theme;
         App.model = LB.emptyModel();
+        App.model.settings.theme = theme;
         save();
         render();
         toast('All data erased');
@@ -262,7 +266,7 @@
         if (!ok) return;
         App.model = nm;
         save();
-        UI.applyTheme(nm.settings.theme || 'light');
+        UI.applyTheme(nm.settings.theme);
         render();
         toast('Backup imported');
       });
